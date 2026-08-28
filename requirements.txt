@@ -1,0 +1,5 @@
+Flask==3.0.3
+Flask-SocketIO==5.3.6
+simple-websocket==1.0.0
+qrcode==7.4.2
+pillow==10.4.0
