@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Class Quiz</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/common.css">
+</head>
+<body class="text-white min-h-screen flex flex-col items-center justify-center p-4">
+  <button onclick="toggleTheme()" class="theme-btn fixed top-4 right-4 text-2xl bg-white/10 hover:bg-white/20 rounded-full w-11 h-11 flex items-center justify-center border border-white/10">☀️</button>
+
+  <div class="card backdrop-blur-lg p-10 rounded-3xl shadow-2xl text-center max-w-md w-full">
+    <h1 class="text-4xl font-extrabold mb-8 flex items-center justify-center gap-3 drop-shadow-md">
+      <span>🎓</span> Live Quiz
+    </h1>
+    <div class="flex flex-col gap-5">
+      <a href="/teacher" class="bg-indigo-600 hover:bg-indigo-500 hover:-translate-y-1 transition-all duration-200 text-white py-4 px-6 rounded-xl font-semibold text-lg shadow-lg hover:shadow-indigo-500/40">
+        Login as Teacher
+      </a>
+      <a href="/student" class="bg-teal-600 hover:bg-teal-500 hover:-translate-y-1 transition-all duration-200 text-white py-4 px-6 rounded-xl font-semibold text-lg shadow-lg hover:shadow-teal-500/40">
+        Login as Student
+      </a>
+    </div>
+  </div>
+
+  <script src="/static/js/common.js"></script>
+</body>
+</html>

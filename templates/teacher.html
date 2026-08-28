@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teacher Panel</title>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/common.css">
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+<!-- Login Screen -->
+<div id="loginScreen" class="max-w-md mx-auto mt-20 card rounded-3xl p-8 shadow-2xl text-center">
+  <h2 class="text-3xl font-bold mb-6 flex items-center justify-center gap-2">🔒 Teacher Login</h2>
+  <input id="passwordInput" type="password" placeholder="Enter teacher password" class="themed-input w-full px-5 py-3 rounded-xl mb-4 text-center focus:outline-none focus:ring-2 focus:ring-indigo-400">
+  <button onclick="doLogin()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl">Login</button>
+  <p id="loginError" class="text-red-400 mt-4 h-5"></p>
+</div>
+
+<!-- Room Choice Screen -->
+<div id="roomChoiceScreen" class="hidden max-w-md mx-auto mt-20 card rounded-3xl p-8 shadow-2xl text-center">
+  <h2 class="text-3xl font-bold mb-6">Start a Class</h2>
+  <button onclick="createRoom()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl mb-4">
+    ➕ Create New Room
+  </button>
+  <div class="text-muted my-2">— or resume an existing room from this session —</div>
+  <div class="flex gap-2 mt-2">
+    <input id="joinRoomCodeInput" placeholder="ROOM CODE" class="themed-input flex-1 px-4 py-3 rounded-xl text-center uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-400">
+    <button onclick="joinExistingRoom()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-5 rounded-xl">Resume</button>
+  </div>
+  <p id="roomError" class="text-red-400 mt-4 h-5"></p>
+</div>
+
+<!-- Main Dashboard -->
+<div id="dashboard" class="hidden max-w-6xl mx-auto">
+
+  <div class="flex flex-col md:flex-row items-center justify-between mb-8 pb-4 border-b border-white/10 gap-4">
+    <h2 class="text-3xl font-extrabold flex items-center gap-3">
+      <span>👩‍🏫</span> Teacher Panel
+    </h2>
+    <div class="flex items-center gap-2">
+      <button onclick="toggleTheme()" class="theme-btn text-xl bg-white/10 hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center border border-white/10">☀️</button>
+      <button onclick="toggleMute()" class="mute-btn text-xl bg-white/10 hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center border border-white/10">🔊</button>
+      <a id="csvExportLink" href="#" class="bg-slate-700 hover:bg-slate-600 text-white font-semibold py-2 px-4 rounded-lg text-sm">⬇ Export Results CSV</a>
+      <button onclick="endQuiz()" class="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-6 rounded-lg shadow-lg hover:shadow-red-500/30">
+        Finish Quiz
+      </button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Left Column -->
+    <div class="lg:col-span-1 flex flex-col gap-6">
+
+      <!-- Room Code / QR Card -->
+      <div class="card rounded-2xl p-6 shadow-xl text-center">
+        <p class="text-muted text-sm mb-1">Room Code</p>
+        <p id="roomCodeDisplay" class="text-4xl font-black tracking-widest mb-3"></p>
+        <img id="qrImage" width="180" height="180" class="mx-auto rounded-lg bg-white p-2" alt="QR code to join">
+        <p class="text-muted text-xs mt-3">Students scan the QR code or visit <span id="joinUrlText" class="font-mono"></span></p>
+      </div>
+
+      <!-- Roster Card -->
+      <div class="card rounded-2xl p-6 shadow-xl">
+        <h3 class="font-bold text-lg mb-4 flex justify-between items-center">
+          <span>Connected Students</span>
+          <span id="studentCount" class="bg-indigo-500 text-white px-3 py-1 rounded-full text-sm">0</span>
+        </h3>
+        <ul id="rosterList" class="space-y-2 max-h-56 overflow-y-auto pr-2"></ul>
+      </div>
+
+      <!-- Add / Edit Question Card -->
+      <div class="card rounded-2xl p-6 shadow-xl">
+        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><span id="formIcon">➕</span> <span id="formTitle">Add Question</span></h3>
+        <div class="space-y-3">
+          <select id="qType" onchange="renderOptionFields()" class="themed-input w-full rounded-lg px-4 py-2.5 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            <option value="single">Single Correct Answer</option>
+            <option value="multi">Multiple Correct Answers</option>
+            <option value="true_false">True / False</option>
+            <option value="text">Short Text Answer</option>
+          </select>
+          <input id="qText" placeholder="Question text" class="themed-input w-full rounded-lg px-4 py-2.5 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+          <input id="qImage" placeholder="Image URL (optional)" class="themed-input w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+
+          <div id="optionFields"></div>
+
+          <div class="flex gap-3">
+            <input id="points" type="number" value="1000" placeholder="Points" class="themed-input w-1/2 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            <input id="timeLimit" type="number" value="20" placeholder="Time (sec)" class="themed-input w-1/2 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+          </div>
+
+          <div class="flex gap-2">
+            <button onclick="submitQuestionForm()" id="submitFormBtn" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-lg">
+              Add Question
+            </button>
+            <button onclick="cancelEdit()" id="cancelEditBtn" class="hidden bg-slate-600 hover:bg-slate-500 text-white font-semibold py-2.5 px-4 rounded-lg">
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Import/Export/Templates -->
+      <div class="card rounded-2xl p-6 shadow-xl">
+        <h3 class="font-bold text-lg mb-4">Quiz Library</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportQuestionsJson()" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium py-2 rounded-lg">⬇ Export JSON</button>
+          <button onclick="document.getElementById('importFileInput').click()" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium py-2 rounded-lg">⬆ Import JSON</button>
+          <button onclick="saveTemplate()" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium py-2 rounded-lg">💾 Save Template</button>
+          <button onclick="openTemplatesModal()" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium py-2 rounded-lg">📂 Load Template</button>
+        </div>
+        <input type="file" id="importFileInput" accept="application/json" class="hidden" onchange="importQuestionsJson(event)">
+      </div>
+
+    </div>
+
+    <!-- Right Column -->
+    <div class="lg:col-span-2 flex flex-col gap-6">
+
+      <!-- Live State Card -->
+      <div id="liveCard" style="display:none" class="bg-gradient-to-r from-indigo-900 to-purple-900 rounded-2xl p-6 shadow-xl border border-indigo-700/50">
+        <div class="flex justify-between items-start">
+          <div class="flex-1 mr-4">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="inline-block bg-red-500 text-white text-xs font-bold px-2 py-1 rounded uppercase tracking-wider animate-pulse">Live Now</span>
+              <span id="progressIndicator" class="text-indigo-300 text-sm font-semibold"></span>
+            </div>
+            <h3 id="liveQuestionText" class="text-2xl font-bold text-white mb-2"></h3>
+            <p class="text-indigo-200">Answers: <span id="answerCount" class="font-bold text-white">0</span> / <span id="totalStudents" class="font-bold text-white">0</span></p>
+          </div>
+          <button onclick="endNow()" class="bg-white/10 hover:bg-white/20 text-white border border-white/30 py-2 px-4 rounded-lg font-medium whitespace-nowrap">
+            End Early
+          </button>
+        </div>
+      </div>
+
+      <!-- Result Card -->
+      <div id="resultCard" style="display:none" class="card rounded-2xl p-6 shadow-xl">
+        <h3 class="font-bold text-xl mb-6 flex items-center gap-2"><span>📊</span> Results</h3>
+        <div id="resultBars" class="space-y-4"></div>
+      </div>
+
+      <!-- Podium Card -->
+      <div id="podiumCard" style="display:none" class="card rounded-2xl p-6 shadow-xl text-center">
+        <h3 class="font-bold text-xl mb-6">🏁 Final Results</h3>
+        <div id="podium" class="flex items-end justify-center gap-4 h-56"></div>
+      </div>
+
+      <!-- Leaderboard Card -->
+      <div class="card rounded-2xl p-6 shadow-xl">
+        <h3 class="font-bold text-xl mb-4 flex items-center gap-2"><span>🏆</span> Leaderboard</h3>
+        <div class="bg-black/10 rounded-xl p-4">
+          <ol id="leaderboard" class="space-y-3 list-decimal list-inside"></ol>
+        </div>
+      </div>
+
+      <!-- Question List -->
+      <div class="card rounded-2xl p-6 shadow-xl">
+        <h3 class="font-bold text-xl mb-4 flex items-center gap-2"><span>📋</span> Question List</h3>
+        <div id="questionList" class="space-y-3"></div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<!-- Templates Modal -->
+<div id="templatesModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+  <div class="card rounded-2xl p-6 shadow-2xl max-w-md w-full max-h-[80vh] overflow-y-auto">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="font-bold text-lg">Load Template</h3>
+      <button onclick="closeTemplatesModal()" class="text-2xl leading-none">&times;</button>
+    </div>
+    <div id="templatesList" class="space-y-2"></div>
+  </div>
+</div>
+
+<script src="/static/js/common.js"></script>
+<script>
+const socket = io();
+let authToken = null;
+let roomCode = null;
+let questions = [];
+let editingId = null;
+let students = [];
+let questionLive = false;
+
+// ---------------- Auth & Room ----------------
+
+function doLogin() {
+  const password = document.getElementById('passwordInput').value;
+  socket.emit('teacher_login', { password });
+}
+
+document.getElementById('passwordInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') doLogin(); });
+
+socket.on('teacher_login_result', (data) => {
+  if (data.ok) {
+    authToken = data.token;
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('roomChoiceScreen').classList.remove('hidden');
+  } else {
+    document.getElementById('loginError').innerText = data.error || 'Login failed';
+  }
+});
+
+function createRoom() { socket.emit('create_room', { token: authToken }); }
+
+function joinExistingRoom() {
+  const code = document.getElementById('joinRoomCodeInput').value.trim().toUpperCase();
+  if (!code) return;
+  socket.emit('teacher_join_room', { token: authToken, room: code });
+}
+
+socket.on('room_error', (data) => {
+  document.getElementById('roomError').innerText = data.message;
+  showToast(data.message, 'error');
+  // A start_question attempt may have been rejected server-side (e.g. a
+  // question is already live, or the quiz has ended); revert the optimistic
+  // UI state so the teacher can try again.
+  if (questionLive) {
+    questionLive = false;
+    document.getElementById('liveCard').style.display = 'none';
+    renderQuestionList();
+  }
+});
+
+socket.on('room_created', (data) => { enterDashboard(data.code); });
+
+function enterDashboard(code) {
+  roomCode = code;
+  document.getElementById('roomChoiceScreen').classList.add('hidden');
+  document.getElementById('dashboard').classList.remove('hidden');
+  document.getElementById('roomCodeDisplay').innerText = code;
+  const joinUrl = `${window.location.origin}/student?room=${code}`;
+  document.getElementById('joinUrlText').innerText = joinUrl;
+  document.getElementById('csvExportLink').href = `/export/${code}.csv?token=${authToken}`;
+  // QR is now rendered server-side (see /qr/<code>.png in app.py) so it works
+  // with zero external CDN dependency — important on LAN-only classroom
+  // networks that may have no internet access.
+  document.getElementById('qrImage').src = `/qr/${code}.png`;
+  renderOptionFields();
+}
+
+socket.on('teacher_state', (data) => {
+  questions = data.questions;
+  renderQuestionList();
+  renderRoster(data.students);
+  enterDashboard(data.code);
+});
+
+// ---------------- Roster ----------------
+
+socket.on('roster_update', (data) => renderRoster(data.students));
+
+function renderRoster(list) {
+  students = list;
+  document.getElementById('studentCount').innerText = list.length;
+  if (list.length === 0) {
+    document.getElementById('rosterList').innerHTML = '<li class="text-muted italic text-sm">No students connected yet.</li>';
+    return;
+  }
+  // Note: token values are server-generated hex strings and image-safe; student
+  // names are never interpolated into inline event handlers (only into text
+  // content via escapeHtml) to avoid breaking out of the attribute when a name
+  // contains a quote character.
+  document.getElementById('rosterList').innerHTML = list.map(s => `
+    <li class="flex items-center justify-between gap-2 bg-black/10 rounded-lg px-3 py-2">
+      <span class="flex items-center gap-2 truncate">
+        <span class="w-2 h-2 rounded-full ${s.online ? 'bg-green-500' : 'bg-slate-500'}"></span>
+        <span class="truncate">${escapeHtml(s.name)}</span>
+        <span class="text-muted text-xs">(${s.score})</span>
+      </span>
+      <span class="flex gap-1 shrink-0">
+        <button title="Rename" onclick="renameStudent('${s.token}')" class="text-sm px-2 py-1 rounded bg-white/10 hover:bg-white/20">✏️</button>
+        <button title="Kick" onclick="kickStudent('${s.token}')" class="text-sm px-2 py-1 rounded bg-red-500/20 hover:bg-red-500/40 text-red-300">✕</button>
+      </span>
+    </li>`).join('');
+}
+
+function kickStudent(token) {
+  if (confirm('Remove this student from the room?')) {
+    socket.emit('kick_student', { room: roomCode, token });
+  }
+}
+
+function renameStudent(token) {
+  const student = students.find(s => s.token === token);
+  const oldName = student ? student.name : '';
+  const name = prompt('New name:', oldName);
+  if (name && name.trim()) {
+    socket.emit('rename_student', { room: roomCode, token, name: name.trim() });
+  }
+}
+
+// ---------------- Question Form ----------------
+
+function renderOptionFields() {
+  const type = document.getElementById('qType').value;
+  const box = document.getElementById('optionFields');
+  if (type === 'text') {
+    box.innerHTML = `<input id="correctText" placeholder="Accepted answers (comma separated)" class="themed-input w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">`;
+  } else if (type === 'true_false') {
+    box.innerHTML = `
+      <div class="flex gap-3">
+        <label class="flex-1 flex items-center gap-2 bg-black/10 rounded-lg px-4 py-2 cursor-pointer">
+          <input type="radio" name="tfCorrect" value="0" checked> True
+        </label>
+        <label class="flex-1 flex items-center gap-2 bg-black/10 rounded-lg px-4 py-2 cursor-pointer">
+          <input type="radio" name="tfCorrect" value="1"> False
+        </label>
+      </div>`;
+  } else {
+    const inputType = type === 'multi' ? 'checkbox' : 'radio';
+    let rows = '';
+    for (let i = 0; i < 4; i++) {
+      rows += `
+        <div class="flex items-center gap-2">
+          <input type="${inputType}" name="optCorrect" value="${i}" class="w-5 h-5 shrink-0">
+          <input id="opt${i}" placeholder="Option ${i + 1}${i >= 2 ? ' (optional)' : ''}" class="themed-input flex-1 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        </div>`;
+    }
+    box.innerHTML = rows;
+  }
+}
+
+function collectQuestionFormData() {
+  const type = document.getElementById('qType').value;
+  const base = {
+    type,
+    text: document.getElementById('qText').value.trim(),
+    image_url: document.getElementById('qImage').value.trim(),
+    points: parseInt(document.getElementById('points').value) || 1000,
+    time_limit: parseInt(document.getElementById('timeLimit').value) || 20,
+  };
+  if (type === 'text') {
+    base.correct_text = document.getElementById('correctText').value.split(',').map(s => s.trim()).filter(Boolean);
+  } else if (type === 'true_false') {
+    base.correct = parseInt(document.querySelector('input[name="tfCorrect"]:checked').value);
+  } else {
+    const opts = [];
+    for (let i = 0; i < 4; i++) {
+      const val = document.getElementById(`opt${i}`).value.trim();
+      opts.push(val);
+    }
+    const checked = Array.from(document.querySelectorAll('input[name="optCorrect"]:checked')).map(el => parseInt(el.value));
+    // Map original slot index -> index in the filtered (non-empty) options list,
+    // so duplicate option text doesn't cause mismapping.
+    const slotToNewIndex = {};
+    let newIdx = 0;
+    opts.forEach((val, i) => { if (val !== '') { slotToNewIndex[i] = newIdx; newIdx++; } });
+    base.options = opts.filter(o => o !== '');
+    const correctNew = checked.map(i => slotToNewIndex[i]).filter(i => i !== undefined);
+    base.correct = type === 'multi' ? correctNew : (correctNew.length ? correctNew[0] : 0);
+  }
+  return base;
+}
+
+function submitQuestionForm() {
+  const data = collectQuestionFormData();
+  if (!data.text) { showToast('Question text is required', 'error'); return; }
+  if (data.type !== 'text' && (!data.options || data.options.length < 2)) {
+    showToast('At least 2 options are required', 'error'); return;
+  }
+  if (data.type === 'text' && data.correct_text.length === 0) {
+    showToast('At least one accepted answer is required', 'error'); return;
+  }
+  data.room = roomCode;
+  if (editingId) {
+    data.id = editingId;
+    socket.emit('edit_question', data);
+  } else {
+    socket.emit('add_question', data);
+  }
+  resetForm();
+}
+
+function resetForm() {
+  editingId = null;
+  document.getElementById('formIcon').innerText = '➕';
+  document.getElementById('formTitle').innerText = 'Add Question';
+  document.getElementById('submitFormBtn').innerText = 'Add Question';
+  document.getElementById('cancelEditBtn').classList.add('hidden');
+  document.getElementById('qText').value = '';
+  document.getElementById('qImage').value = '';
+  document.getElementById('points').value = 1000;
+  document.getElementById('timeLimit').value = 20;
+  document.getElementById('qType').value = 'single';
+  renderOptionFields();
+}
+
+function cancelEdit() { resetForm(); }
+
+function editQuestion(id) {
+  const q = questions.find(x => x.id === id);
+  if (!q) return;
+  editingId = id;
+  document.getElementById('formIcon').innerText = '✏️';
+  document.getElementById('formTitle').innerText = 'Edit Question';
+  document.getElementById('submitFormBtn').innerText = 'Save Changes';
+  document.getElementById('cancelEditBtn').classList.remove('hidden');
+  document.getElementById('qType').value = q.type;
+  document.getElementById('qText').value = q.text;
+  document.getElementById('qImage').value = q.image_url || '';
+  document.getElementById('points').value = q.points;
+  document.getElementById('timeLimit').value = q.time_limit;
+  renderOptionFields();
+
+  if (q.type === 'text') {
+    document.getElementById('correctText').value = (q.correct_text || []).join(', ');
+  } else if (q.type === 'true_false') {
+    document.querySelector(`input[name="tfCorrect"][value="${q.correct}"]`).checked = true;
+  } else {
+    (q.options || []).forEach((opt, i) => { document.getElementById(`opt${i}`).value = opt; });
+    const correctArr = q.type === 'multi' ? q.correct : [q.correct];
+    correctArr.forEach(i => {
+      const el = document.querySelector(`input[name="optCorrect"][value="${i}"]`);
+      if (el) el.checked = true;
+    });
+  }
+  document.getElementById('formTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function deleteQuestion(id) {
+  if (confirm('Delete this question?')) {
+    socket.emit('delete_question', { room: roomCode, id });
+  }
+}
+
+function moveQuestion(id, dir) {
+  const idx = questions.findIndex(q => q.id === id);
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= questions.length) return;
+  const order = questions.map(q => q.id);
+  [order[idx], order[newIdx]] = [order[newIdx], order[idx]];
+  socket.emit('reorder_questions', { room: roomCode, order });
+}
+
+socket.on('questions_updated', (data) => {
+  questions = data.questions;
+  renderQuestionList();
+});
+
+function typeLabel(type) {
+  return { single: 'Single', multi: 'Multi', true_false: 'True/False', text: 'Text' }[type] || type;
+}
+
+function renderQuestionList() {
+  if (questions.length === 0) {
+    document.getElementById('questionList').innerHTML = '<p class="text-muted italic text-sm">No questions added yet.</p>';
+    return;
+  }
+  document.getElementById('questionList').innerHTML = questions.map((q, i) => `
+    <div class="flex justify-between items-center bg-black/10 p-4 rounded-xl">
+      <div class="flex-1 mr-4">
+        <span class="font-medium">${i + 1}. ${escapeHtml(q.text)}</span>
+        <div class="mt-1 flex gap-2 text-xs flex-wrap">
+          <span class="bg-indigo-900/50 text-indigo-300 px-2 py-0.5 rounded border border-indigo-700/50">${q.points} pts</span>
+          <span class="bg-slate-800 text-slate-400 px-2 py-0.5 rounded border border-slate-700">${q.time_limit}s</span>
+          <span class="bg-purple-900/50 text-purple-300 px-2 py-0.5 rounded border border-purple-700/50">${typeLabel(q.type)}</span>
+          ${q.image_url ? '<span class="bg-teal-900/50 text-teal-300 px-2 py-0.5 rounded border border-teal-700/50">🖼 image</span>' : ''}
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button onclick="moveQuestion(${q.id}, -1)" class="px-2 py-2 rounded bg-white/10 hover:bg-white/20">↑</button>
+        <button onclick="moveQuestion(${q.id}, 1)" class="px-2 py-2 rounded bg-white/10 hover:bg-white/20">↓</button>
+        <button onclick="editQuestion(${q.id})" class="px-2 py-2 rounded bg-white/10 hover:bg-white/20">✏️</button>
+        <button onclick="deleteQuestion(${q.id})" class="px-2 py-2 rounded bg-red-500/20 hover:bg-red-500/40 text-red-300">🗑</button>
+        <button onclick="startQuestion(${q.id})" ${questionLive ? 'disabled' : ''} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg font-medium shadow-lg hover:shadow-emerald-500/20">▶ Start</button>
+      </div>
+    </div>`).join('');
+}
+
+// ---------------- Import / Export / Templates ----------------
+
+function exportQuestionsJson() {
+  const blob = new Blob([JSON.stringify(questions, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `quiz_${roomCode}.json`;
+  a.click();
+}
+
+function importQuestionsJson(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!Array.isArray(parsed)) throw new Error('Invalid format');
+      socket.emit('import_questions', { room: roomCode, questions: parsed });
+      showToast(`Imported ${parsed.length} question(s)`, 'success');
+    } catch (e) {
+      showToast('Failed to parse JSON file', 'error');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function saveTemplate() {
+  const name = prompt('Template name:', `Quiz ${new Date().toLocaleDateString()}`);
+  if (name === null) return;
+  socket.emit('save_template', { room: roomCode, name });
+}
+
+socket.on('template_saved', (data) => showToast(`Saved template "${data.name}"`, 'success'));
+
+function openTemplatesModal() {
+  socket.emit('list_templates', { token: authToken });
+  document.getElementById('templatesModal').classList.remove('hidden');
+}
+function closeTemplatesModal() { document.getElementById('templatesModal').classList.add('hidden'); }
+
+socket.on('templates_list', (data) => {
+  const box = document.getElementById('templatesList');
+  if (data.templates.length === 0) {
+    box.innerHTML = '<p class="text-muted text-sm">No saved templates yet.</p>';
+    return;
+  }
+  box.innerHTML = data.templates.map(t => `
+    <button onclick="loadTemplate(${t.id})" class="w-full text-left bg-black/10 hover:bg-black/20 rounded-lg px-4 py-3">
+      <div class="font-medium">${escapeHtml(t.name)}</div>
+      <div class="text-muted text-xs">${new Date(t.created_at).toLocaleString()}</div>
+    </button>`).join('');
+});
+
+function loadTemplate(id) {
+  if (confirm('This will replace the current question list. Continue?')) {
+    socket.emit('load_template', { room: roomCode, id });
+    closeTemplatesModal();
+  }
+}
+
+// ---------------- Live Quiz Flow ----------------
+
+function startQuestion(id) {
+  if (questionLive) return;
+  const idx = questions.findIndex(q => q.id === id);
+  if (idx < 0) return;
+  questionLive = true;
+  renderQuestionList();
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('podiumCard').style.display = 'none';
+  document.getElementById('liveCard').style.display = 'block';
+  document.getElementById('liveQuestionText').innerText = questions[idx].text;
+  document.getElementById('answerCount').innerText = '0';
+  document.getElementById('totalStudents').innerText = document.getElementById('studentCount').innerText;
+  document.getElementById('progressIndicator').innerText = `Question ${idx + 1} of ${questions.length}`;
+  socket.emit('start_question', { room: roomCode, id });
+  document.getElementById('liveCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+socket.on('question_started', () => { /* teacher already has local question text; no-op */ });
+
+socket.on('answer_count', (data) => {
+  document.getElementById('answerCount').innerText = data.count;
+  document.getElementById('totalStudents').innerText = data.total;
+});
+
+function endNow() { socket.emit('end_question_now', { room: roomCode }); }
+function endQuiz() {
+  if (confirm('Are you sure you want to finish the quiz for everyone?')) {
+    socket.emit('end_quiz', { room: roomCode });
+  }
+}
+
+socket.on('question_ended', (data) => {
+  soundReveal();
+  questionLive = false;
+  renderQuestionList();
+  document.getElementById('liveCard').style.display = 'none';
+  document.getElementById('resultCard').style.display = 'block';
+
+  const breakdown = data.breakdown;
+  let html = '';
+  if (breakdown.kind === 'options') {
+    const options = data.options || [];
+    const correctSet = Array.isArray(data.correct) ? data.correct : [data.correct];
+    html = options.map((opt, i) => {
+      const isCorrect = correctSet.includes(i);
+      return `
+        <div class="${isCorrect ? 'correct-bar' : ''} bg-black/10 rounded-lg p-3">
+          <div class="flex justify-between text-sm mb-1">
+            <span class="font-medium ${isCorrect ? 'text-emerald-400' : ''}">${isCorrect ? '✓ ' : ''}${escapeHtml(opt)}</span>
+            <span class="text-muted">${breakdown.counts[i]} votes (${breakdown.percentages[i]}%)</span>
+          </div>
+          <div class="w-full bg-black/20 rounded-full h-3 overflow-hidden">
+            <div class="${isCorrect ? 'bg-emerald-500' : 'bg-indigo-500'} h-3 rounded-full transition-all duration-1000" style="width: ${breakdown.percentages[i]}%"></div>
+          </div>
+        </div>`;
+    }).join('');
+  } else if (breakdown.kind === 'text') {
+    const acceptedList = (data.correct_text || []).join(', ');
+    html = `
+      <div class="bg-black/10 rounded-lg p-4 mb-4">
+        <p class="text-sm text-muted mb-1">Accepted answers</p>
+        <p class="font-medium text-emerald-400">${escapeHtml(acceptedList)}</p>
+      </div>
+      <div class="flex gap-4 mb-4">
+        <div class="flex-1 bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-4 text-center">
+          <p class="text-3xl font-bold text-emerald-400">${breakdown.correct_count}</p>
+          <p class="text-sm text-muted">Correct</p>
+        </div>
+        <div class="flex-1 bg-red-500/10 border border-red-500/30 rounded-lg p-4 text-center">
+          <p class="text-3xl font-bold text-red-400">${breakdown.total - breakdown.correct_count}</p>
+          <p class="text-sm text-muted">Incorrect</p>
+        </div>
+      </div>
+      ${breakdown.top_answers.length ? `<p class="text-sm text-muted mb-2">Most common answers submitted</p>
+      <div class="space-y-1">${breakdown.top_answers.map(a => `<div class="flex justify-between bg-black/10 rounded px-3 py-2 text-sm"><span>${escapeHtml(a.text)}</span><span class="text-muted">${a.count}</span></div>`).join('')}</div>` : ''}
+    `;
+  }
+  document.getElementById('resultBars').innerHTML = html;
+  renderLeaderboard(data.leaderboard);
+});
+
+function renderLeaderboard(lb) {
+  if (lb.length === 0) {
+    document.getElementById('leaderboard').innerHTML = '<li class="text-muted italic text-sm">No scores yet.</li>';
+    return;
+  }
+  document.getElementById('leaderboard').innerHTML = lb.map((s, i) => `
+    <li class="flex justify-between items-center py-2 ${i !== lb.length - 1 ? 'border-b border-white/10' : ''}">
+      <span class="font-medium flex items-center gap-2">
+        ${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '<span class="w-5 text-center text-muted text-sm">' + (i + 1) + '.</span>'}
+        <span>${escapeHtml(s.name)}</span>
+      </span>
+      <span class="font-bold text-indigo-400">${s.score} <span class="text-xs font-normal text-muted">pts</span></span>
+    </li>`).join('');
+}
+
+socket.on('quiz_ended', (data) => {
+  questionLive = false;
+  renderQuestionList();
+  document.getElementById('liveCard').style.display = 'none';
+  document.getElementById('resultCard').style.display = 'none';
+  renderLeaderboard(data.leaderboard);
+  renderPodium(data.leaderboard);
+  soundFanfare();
+  celebrate();
+  showToast('Quiz finished! 🎉', 'success');
+});
+
+function renderPodium(lb) {
+  const podium = document.getElementById('podium');
+  document.getElementById('podiumCard').style.display = 'block';
+  const top3 = lb.slice(0, 3);
+  const heights = [140, 180, 110];
+  const order = [1, 0, 2]; // display 2nd, 1st, 3rd
+  const medals = ['🥈', '🥇', '🥉'];
+  podium.innerHTML = order.map((pos, i) => {
+    const s = top3[pos];
+    if (!s) return '<div class="flex-1"></div>';
+    return `
+      <div class="flex flex-col items-center flex-1">
+        <div class="text-3xl mb-2">${medals[i]}</div>
+        <div class="font-bold mb-2 truncate max-w-full">${escapeHtml(s.name)}</div>
+        <div class="podium-bar w-full bg-gradient-to-t from-indigo-600 to-purple-500 rounded-t-lg flex items-end justify-center text-white font-bold pb-2" style="height:0px" data-h="${heights[i]}">
+          ${s.score}
+        </div>
+      </div>`;
+  }).join('');
+  setTimeout(() => {
+    podium.querySelectorAll('.podium-bar').forEach(el => { el.style.height = el.dataset.h + 'px'; });
+  }, 50);
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.innerText = str == null ? '' : str;
+  return div.innerHTML;
+}
+
+renderOptionFields();
+</script>
+</body>
+</html>
