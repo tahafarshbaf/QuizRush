@@ -9,7 +9,18 @@ import json
 import csv
 import io
 import os
+import re
+import socket
+import subprocess
 import qrcode
+try:
+    import PIL  # noqa: F401
+except ImportError:
+    raise SystemExit(
+        "Missing dependency: Pillow (PIL) is required to render QR codes.\n"
+        "Install it with: pip install -r requirements.txt\n"
+        "(Make sure you're using the same Python interpreter/venv you run app.py with.)"
+    )
 from collections import Counter
 from datetime import datetime, timezone
 
@@ -24,6 +35,87 @@ TEACHER_PASSWORD = os.environ.get('QUIZ_TEACHER_PASSWORD', 'admin123')
 DEBUG_MODE = os.environ.get('QUIZ_DEBUG', '0') == '1'
 DB_PATH = 'quiz.db'
 ROOM_CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no ambiguous 0/O/1/I
+PORT = int(os.environ.get('QUIZ_PORT', 5000))
+
+
+_VIRTUAL_ADAPTER_HINTS = (
+    'virtualbox', 'vmware', 'hyper-v', 'wsl', 'loopback', 'virtual',
+    'bluetooth', 'tailscale', 'vpn', 'npcap', 'docker',
+)
+_PREFERRED_ADAPTER_HINTS = ('wi-fi', 'wireless', 'ethernet', 'wlan')
+
+
+def _is_private_ipv4(ip):
+    return bool(re.match(r'^(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$', ip))
+
+
+def detect_lan_ip_windows():
+    """Parse `ipconfig` output to find this machine's LAN IPv4 address.
+
+    Preferred over guessing from a socket, because on a machine with a VPN,
+    Hyper-V, WSL, or another virtual adapter installed, that trick can pick
+    the wrong interface. This walks ipconfig's adapter sections and returns
+    the first private IPv4 address belonging to a non-virtual adapter,
+    preferring one explicitly labeled Wi-Fi/Ethernet if there's a choice.
+    """
+    try:
+        output = subprocess.check_output(
+            ['ipconfig'], text=True, stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
+        )
+    except Exception:
+        return None
+
+    candidates = []
+    current_adapter = ''
+    for line in output.splitlines():
+        # Adapter section headers are unindented lines ending in ':'
+        # (e.g. "Wireless LAN adapter Wi-Fi:"); everything else is indented.
+        if line and not line[0].isspace() and ':' in line:
+            current_adapter = line.strip().lower()
+            continue
+        m = re.search(r'IPv4[^:]*:\s*([\d.]+)', line)
+        if m and _is_private_ipv4(m.group(1)):
+            is_virtual = any(hint in current_adapter for hint in _VIRTUAL_ADAPTER_HINTS)
+            if not is_virtual:
+                candidates.append((current_adapter, m.group(1)))
+
+    if not candidates:
+        return None
+    for adapter, ip in candidates:
+        if any(hint in adapter for hint in _PREFERRED_ADAPTER_HINTS):
+            return ip
+    return candidates[0][1]
+
+
+def detect_lan_ip_via_socket():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        # No packets are actually sent; connect() on a UDP socket just picks
+        # the local interface/address that would be used to reach that host.
+        s.connect(('8.8.8.8', 80))
+        return s.getsockname()[0]
+    except OSError:
+        return None
+    finally:
+        s.close()
+
+
+def detect_lan_ip():
+    """Best-effort detection of this machine's LAN IP address.
+
+    Used for the QR code so it always points students to an address reachable
+    from other devices on the network, regardless of whether the teacher opened
+    the dashboard via 'localhost', '127.0.0.1', or the LAN IP itself.
+    """
+    if os.name == 'nt':
+        ip = detect_lan_ip_windows()
+        if ip:
+            return ip
+    return detect_lan_ip_via_socket() or '127.0.0.1'
+
+
+LAN_IP = os.environ.get('QUIZ_HOST_IP') or detect_lan_ip()
 
 # ---------- Persistence (SQLite) ----------
 
@@ -116,7 +208,30 @@ def build_question_payload(q, idx, total):
     }
     if q['type'] != 'text':
         payload['options'] = q['options']
+        if q.get('option_images'):
+            payload['option_images'] = q['option_images']
     return payload
+
+
+def _collect_option_pairs(data):
+    """Pair up per-option text and image inputs by index, dropping rows where
+    both are empty. Returns (texts, images) as parallel lists; an image entry
+    is None where that option has no image.
+
+    Used for 'single', 'multi', and 'image_choice' questions, so an option
+    counts as filled if it has EITHER text or an image (an image_choice option
+    is typically image-only, with an empty caption).
+    """
+    raw_opts = data.get('options') or []
+    raw_imgs = data.get('option_images') or []
+    texts, images = [], []
+    for i in range(max(len(raw_opts), len(raw_imgs))):
+        text = (raw_opts[i] or '').strip() if i < len(raw_opts) and isinstance(raw_opts[i], str) else ''
+        img = (raw_imgs[i] or '').strip() if i < len(raw_imgs) and isinstance(raw_imgs[i], str) else ''
+        if text or img:
+            texts.append(text)
+            images.append(img or None)
+    return texts, images
 
 
 def make_question(data, qid):
@@ -147,15 +262,27 @@ def make_question(data, qid):
             raw = raw.split(',')
         q['correct_text'] = [a.strip() for a in raw if a.strip()]
     elif qtype == 'multi':
-        opts = [o.strip() for o in data.get('options', []) if o and o.strip()]
+        opts, imgs = _collect_option_pairs(data)
         q['options'] = opts
+        q['option_images'] = imgs
         raw_correct = data.get('correct', [])
         if isinstance(raw_correct, (str, int)):
             raw_correct = [raw_correct]
         q['correct'] = sorted(set(int(i) for i in raw_correct))
-    else:  # single
-        opts = [o.strip() for o in data.get('options', []) if o and o.strip()]
+    elif qtype == 'image_choice':
+        # Like 'single', but each option is primarily an image (options[i] is
+        # an optional caption, option_images[i] the image URL).
+        opts, imgs = _collect_option_pairs(data)
         q['options'] = opts
+        q['option_images'] = imgs
+        try:
+            q['correct'] = int(data.get('correct', 0))
+        except (TypeError, ValueError):
+            q['correct'] = 0
+    else:  # single
+        opts, imgs = _collect_option_pairs(data)
+        q['options'] = opts
+        q['option_images'] = imgs
         try:
             q['correct'] = int(data.get('correct', 0))
         except (TypeError, ValueError):
@@ -164,7 +291,7 @@ def make_question(data, qid):
 
 
 def check_answer(q, ans):
-    if q['type'] in ('single', 'true_false'):
+    if q['type'] in ('single', 'true_false', 'image_choice'):
         return ans.get('option') == q.get('correct')
     if q['type'] == 'multi':
         return set(ans.get('options', [])) == set(q.get('correct', []))
@@ -177,7 +304,7 @@ def check_answer(q, ans):
 
 def build_breakdown(q, answers):
     total = len(answers)
-    if q['type'] in ('single', 'true_false'):
+    if q['type'] in ('single', 'true_false', 'image_choice'):
         n = len(q['options'])
         counts = [0] * n
         for a in answers.values():
@@ -224,8 +351,14 @@ def student_page():
 def qr_code(code):
     # Generated server-side so joining works with zero external/CDN dependency
     # (classroom networks are often LAN-only with no internet access).
+    #
+    # Deliberately built from LAN_IP/PORT rather than request.host_url: if the
+    # teacher opened the dashboard via 'localhost', request.host_url would be
+    # 'http://localhost:5000/', producing a QR code that only works when
+    # scanned from the host machine itself. LAN_IP is detected once at startup
+    # so the QR code is scannable from any device on the network.
     code = code.upper()
-    join_url = f"{request.host_url}student?room={code}"
+    join_url = f"http://{LAN_IP}:{PORT}/student?room={code}"
     buf = io.BytesIO()
     qrcode.make(join_url, box_size=8, border=2).save(buf, format='PNG')
     buf.seek(0)
@@ -510,6 +643,8 @@ def student_join(data):
                     random.shuffle(order)
                     room['option_maps'][token] = order
                 payload['options'] = [q['options'][i] for i in order]
+                if q.get('option_images'):
+                    payload['option_images'] = [q['option_images'][i] for i in order]
             remaining = max(0, int(room['question_deadline'] - time.time())) if room['question_deadline'] else q['time_limit']
             payload['time_limit'] = remaining
             emit('question_started', payload)
@@ -579,6 +714,8 @@ def start_question(data):
             random.shuffle(order)
             room['option_maps'][token] = order
             payload['options'] = [q['options'][i] for i in order]
+            if q.get('option_images'):
+                payload['option_images'] = [q['option_images'][i] for i in order]
         socketio.emit('question_started', payload, room=sid)
 
     if room['teacher_sid']:
@@ -621,12 +758,14 @@ def submit_answer(data):
         ans = {'time': time.time()}
         order = room['option_maps'].get(token, [])
 
-        if q['type'] in ('single', 'true_false'):
+        if q['type'] in ('single', 'true_false', 'image_choice'):
             try:
                 shuffled_idx = int(data['option'])
             except (KeyError, TypeError, ValueError):
                 return
-            ans['option'] = order[shuffled_idx] if 0 <= shuffled_idx < len(order) else shuffled_idx
+            if not (0 <= shuffled_idx < len(order)):
+                return
+            ans['option'] = order[shuffled_idx]
         elif q['type'] == 'multi':
             shuffled_list = data.get('options', [])
             if not isinstance(shuffled_list, list):
@@ -710,7 +849,8 @@ def end_question(code):
     socketio.emit('question_ended', {
         'index': room['current_index'], 'q_id': q['id'], 'type': q['type'],
         'correct': q.get('correct'), 'correct_text': q.get('correct_text'),
-        'options': q.get('options'), 'breakdown': breakdown,
+        'options': q.get('options'), 'option_images': q.get('option_images'),
+        'breakdown': breakdown,
         'total_answers': total, 'leaderboard': leaderboard,
     }, room=code)
 
@@ -760,6 +900,11 @@ def on_disconnect():
 
 
 if __name__ == '__main__':
-    print("Server running. Students should connect to this machine's IP on port 5000 (e.g., http://192.168.1.5:5000)")
+    print(f"Server running. Students should connect to http://{LAN_IP}:{PORT}")
+    print(f"Teacher: open http://{LAN_IP}:{PORT}/teacher (or http://localhost:{PORT}/teacher on this machine)")
     print(f"Default teacher password: {TEACHER_PASSWORD} (override with QUIZ_TEACHER_PASSWORD env var)")
-    socketio.run(app, host='0.0.0.0', port=5000, debug=DEBUG_MODE, allow_unsafe_werkzeug=DEBUG_MODE)
+    if TEACHER_PASSWORD == 'admin123':
+        print("WARNING: using the default teacher password. Anyone on the network can log in as teacher. Set QUIZ_TEACHER_PASSWORD to change it.")
+    if app.config['SECRET_KEY'] == 'classroom-quiz-secret':
+        print("WARNING: using the default SECRET_KEY. Set QUIZ_SECRET_KEY to a random value for anything beyond a local classroom LAN.")
+    socketio.run(app, host='0.0.0.0', port=PORT, debug=DEBUG_MODE, allow_unsafe_werkzeug=DEBUG_MODE)

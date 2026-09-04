@@ -166,18 +166,39 @@ function showQuestionScreen(data) {
   const img = document.getElementById('qImage');
   if (data.image_url) { img.src = data.image_url; img.classList.remove('hidden'); } else { img.classList.add('hidden'); }
 
+  const optionImages = data.option_images || [];
+
   if (data.type === 'text') {
     document.getElementById('optionsBox').classList.add('hidden');
     document.getElementById('textAnswerWrap').classList.remove('hidden');
   } else if (data.type === 'multi') {
-    document.getElementById('optionsBox').innerHTML = data.options.map((opt, i) => `
-      <button class="opt-btn ${colors[i % colors.length]} text-xl font-bold py-8 px-6 rounded-2xl shadow-lg flex items-center justify-center text-center" data-i="${i}" onclick="toggleMulti(${i}, this)">${escapeHtml(opt)}</button>
-    `).join('');
+    document.getElementById('optionsBox').innerHTML = data.options.map((opt, i) => {
+      const img = optionImages[i];
+      return `
+      <button class="opt-btn ${colors[i % colors.length]} text-xl font-bold py-6 px-6 rounded-2xl shadow-lg flex flex-col items-center justify-center text-center gap-2" data-i="${i}" onclick="toggleMulti(${i}, this)">
+        ${img ? `<img src="${img}" class="w-20 h-20 object-cover rounded-lg" alt="">` : ''}
+        ${opt ? `<span>${escapeHtml(opt)}</span>` : ''}
+      </button>`;
+    }).join('');
     document.getElementById('multiSubmitWrap').classList.remove('hidden');
+  } else if (data.type === 'image_choice') {
+    document.getElementById('optionsBox').innerHTML = data.options.map((opt, i) => {
+      const img = optionImages[i];
+      return `
+      <button class="opt-btn ${colors[i % colors.length]} font-bold py-4 px-4 rounded-2xl shadow-lg flex flex-col items-center justify-center text-center gap-2" onclick="answerSingle(${i}, this)">
+        ${img ? `<img src="${img}" class="w-full h-32 object-cover rounded-lg" alt="">` : ''}
+        ${opt ? `<span class="text-lg">${escapeHtml(opt)}</span>` : ''}
+      </button>`;
+    }).join('');
   } else {
-    document.getElementById('optionsBox').innerHTML = data.options.map((opt, i) => `
-      <button class="opt-btn ${colors[i % colors.length]} text-xl font-bold py-8 px-6 rounded-2xl shadow-lg flex items-center justify-center text-center" onclick="answerSingle(${i}, this)">${escapeHtml(opt)}</button>
-    `).join('');
+    document.getElementById('optionsBox').innerHTML = data.options.map((opt, i) => {
+      const img = optionImages[i];
+      return `
+      <button class="opt-btn ${colors[i % colors.length]} text-xl font-bold py-8 px-6 rounded-2xl shadow-lg flex flex-col items-center justify-center text-center gap-2" onclick="answerSingle(${i}, this)">
+        ${img ? `<img src="${img}" class="w-20 h-20 object-cover rounded-lg" alt="">` : ''}
+        ${opt ? `<span>${escapeHtml(opt)}</span>` : ''}
+      </button>`;
+    }).join('');
   }
   document.querySelectorAll('.opt-btn').forEach(b => b.disabled = false);
 
@@ -259,7 +280,8 @@ socket.on('question_ended', (data) => {
     correctText = (data.correct_text || []).join(' / ');
   } else {
     const correctSet = Array.isArray(data.correct) ? data.correct : [data.correct];
-    correctText = correctSet.map(i => data.options[i]).join(', ');
+    const optionImages = data.option_images || [];
+    correctText = correctSet.map(i => data.options[i] || (optionImages[i] ? '🖼 picture option' : `Option ${i + 1}`)).join(', ');
   }
 
   const statusIcon = r.correct ? '🎯' : (r.answered ? '❌' : '⌛');

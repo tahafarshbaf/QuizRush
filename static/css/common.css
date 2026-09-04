@@ -1,36 +1,48 @@
 :root {
-  --bg-from: #0f172a;
-  --bg-to: #312e81;
-  --card-bg: rgba(255, 255, 255, 0.08);
-  --card-border: rgba(255, 255, 255, 0.12);
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --input-bg: rgba(255, 255, 255, 0.12);
-  --input-border: rgba(255, 255, 255, 0.18);
+  --bg: #f7f8fa;
+  --card-bg: #ffffff;
+  --card-border: #e2e5eb;
+  --text-main: #1a1d24;
+  --text-muted: #6b7280;
+  --input-bg: #ffffff;
+  --input-border: #d5d8de;
+  --accent: #2f4f8f;
+  --accent-hover: #253f73;
+  --accent-contrast: #ffffff;
+  --danger: #b0342a;
+  --danger-hover: #8f2a22;
+  --success: #1e7e4f;
+  --row-alt: #f1f2f5;
 }
 
-body.light {
-  --bg-from: #eef2ff;
-  --bg-to: #e0e7ff;
-  --card-bg: rgba(255, 255, 255, 0.9);
-  --card-border: rgba(15, 23, 42, 0.08);
-  --text-main: #0f172a;
-  --text-muted: #475569;
-  --input-bg: rgba(15, 23, 42, 0.05);
-  --input-border: rgba(15, 23, 42, 0.12);
+body:not(.light) {
+  --bg: #12141a;
+  --card-bg: #1a1d24;
+  --card-border: #2b2f38;
+  --text-main: #e7e8ec;
+  --text-muted: #8a8f9b;
+  --input-bg: #1f232b;
+  --input-border: #333844;
+  --accent: #6f8fd6;
+  --accent-hover: #86a1de;
+  --accent-contrast: #12141a;
+  --danger: #d97469;
+  --danger-hover: #e3897f;
+  --success: #5fb98a;
+  --row-alt: #21252e;
 }
 
 body {
   font-family: 'Inter', sans-serif;
-  background: linear-gradient(to bottom right, var(--bg-from), var(--bg-to));
+  background: var(--bg);
   color: var(--text-main);
-  transition: background 0.4s ease, color 0.4s ease;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .card {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  transition: background 0.3s ease, border-color 0.3s ease;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .themed-input {
@@ -43,17 +55,61 @@ body {
 
 .text-muted { color: var(--text-muted); }
 
-.opt-btn { transition: all 0.2s ease-in-out; }
-.opt-btn:active { transform: scale(0.98); }
-.opt-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-.selected { transform: scale(1.02); box-shadow: 0 0 15px rgba(255,255,255,0.5); border: 2px solid white; }
+/* ---- Buttons ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.btn-primary { background: var(--accent); color: var(--accent-contrast); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-outline { background: transparent; border-color: var(--input-border); color: var(--text-main); }
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+.btn-danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+.btn-danger:hover { background: var(--danger); color: #fff; }
+.btn-plain { background: var(--row-alt); color: var(--text-main); }
+.btn-plain:hover { border-color: var(--accent); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.correct-bar { box-shadow: 0 0 0 3px rgba(52, 211, 153, 1); }
+.badge {
+  display: inline-block;
+  border: 1px solid var(--card-border);
+  color: var(--text-muted);
+  background: var(--row-alt);
+}
 
-.toast { animation: toast-in 0.25s ease-out; }
-@keyframes toast-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+/* ---- Answer options ---- */
+.opt-btn {
+  background: var(--card-bg);
+  border: 1px solid var(--input-border);
+  color: var(--text-main);
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.opt-btn:hover:not(:disabled) { border-color: var(--accent); }
+.opt-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.opt-btn .opt-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--input-border);
+  color: var(--text-muted);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.selected { border-color: var(--accent) !important; background: var(--row-alt); }
+.selected .opt-label { border-color: var(--accent); color: var(--accent); }
 
-.podium-bar { transition: height 1s ease-out; }
+.correct-bar { box-shadow: 0 0 0 2px var(--success); }
+
+.toast { animation: toast-in 0.2s ease-out; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+.podium-bar { transition: height 0.8s ease-out; background: var(--accent); }
 
 .spin-slow { animation: spin 3s linear infinite; }
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }

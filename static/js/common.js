@@ -11,7 +11,7 @@ function toggleTheme() {
 }
 function updateThemeButtons() {
   const isLight = document.body.classList.contains('light');
-  document.querySelectorAll('.theme-btn').forEach(b => b.textContent = isLight ? '🌙' : '☀️');
+  document.querySelectorAll('.theme-btn').forEach(b => b.textContent = isLight ? 'Dark' : 'Light');
 }
 
 // ---------- Sound ----------
@@ -22,7 +22,7 @@ function toggleMute() {
   updateMuteButtons();
 }
 function updateMuteButtons() {
-  document.querySelectorAll('.mute-btn').forEach(b => b.textContent = isMuted() ? '🔇' : '🔊');
+  document.querySelectorAll('.mute-btn').forEach(b => b.textContent = isMuted() ? 'Sound: Off' : 'Sound: On');
 }
 function beep(freq, duration, type, vol) {
   if (isMuted()) return;
@@ -63,6 +63,25 @@ function showToast(message, type) {
     el.style.opacity = '0';
     setTimeout(() => el.remove(), 300);
   }, 3500);
+}
+
+// ---------- LaTeX (KaTeX) ----------
+// Renders $...$, $$...$$, \(...\) and \[...\] inside the given element(s).
+// Question/option text goes through escapeHtml() before this runs, so raw
+// LaTeX source (including backslashes) survives untouched for KaTeX to read.
+function renderMath(el) {
+  if (!el || typeof renderMathInElement !== 'function') return;
+  try {
+    renderMathInElement(el, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '\\[', right: '\\]', display: true },
+        { left: '$', right: '$', display: false },
+        { left: '\\(', right: '\\)', display: false },
+      ],
+      throwOnError: false,
+    });
+  } catch (e) { /* malformed LaTeX in a question shouldn't break the page */ }
 }
 
 // ---------- Confetti ----------

@@ -8,6 +8,9 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 <link rel="stylesheet" href="/static/css/common.css">
 </head>
 <body class="min-h-screen p-4 md:p-8">
@@ -82,15 +85,41 @@
             <option value="multi">Multiple Correct Answers</option>
             <option value="true_false">True / False</option>
             <option value="text">Short Text Answer</option>
+            <option value="image_choice">Picture Choice (image options)</option>
           </select>
           <input id="qText" placeholder="Question text" class="themed-input w-full rounded-lg px-4 py-2.5 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-          <input id="qImage" placeholder="Image URL (optional)" class="themed-input w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+          <input id="qImage" placeholder="Question image URL (optional)" class="themed-input w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
 
           <div id="optionFields"></div>
 
-          <div class="flex gap-3">
-            <input id="points" type="number" value="1000" placeholder="Points" class="themed-input w-1/2 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            <input id="timeLimit" type="number" value="20" placeholder="Time (sec)" class="themed-input w-1/2 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-black/10 rounded-xl p-3">
+              <label class="flex items-center gap-1.5 text-xs font-semibold text-muted mb-2">⭐ Points</label>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="adjustNumber('points', -100, 0)" class="w-8 h-8 shrink-0 rounded-lg bg-white/10 hover:bg-white/20 font-bold">−</button>
+                <input id="points" type="number" value="1000" min="0" step="100" class="themed-input w-full text-center rounded-lg px-2 py-2 font-bold text-lg focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                <button type="button" onclick="adjustNumber('points', 100, 0)" class="w-8 h-8 shrink-0 rounded-lg bg-white/10 hover:bg-white/20 font-bold">+</button>
+              </div>
+              <div class="flex gap-1 mt-2">
+                <button type="button" onclick="setNumber('points',500)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">500</button>
+                <button type="button" onclick="setNumber('points',1000)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">1000</button>
+                <button type="button" onclick="setNumber('points',2000)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">2000</button>
+              </div>
+            </div>
+            <div class="bg-black/10 rounded-xl p-3">
+              <label class="flex items-center gap-1.5 text-xs font-semibold text-muted mb-2">⏱ Time (sec)</label>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="adjustNumber('timeLimit', -5, 5)" class="w-8 h-8 shrink-0 rounded-lg bg-white/10 hover:bg-white/20 font-bold">−</button>
+                <input id="timeLimit" type="number" value="20" min="5" step="5" class="themed-input w-full text-center rounded-lg px-2 py-2 font-bold text-lg focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                <button type="button" onclick="adjustNumber('timeLimit', 5, 5)" class="w-8 h-8 shrink-0 rounded-lg bg-white/10 hover:bg-white/20 font-bold">+</button>
+              </div>
+              <div class="flex gap-1 mt-2">
+                <button type="button" onclick="setNumber('timeLimit',10)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">10s</button>
+                <button type="button" onclick="setNumber('timeLimit',20)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">20s</button>
+                <button type="button" onclick="setNumber('timeLimit',30)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">30s</button>
+                <button type="button" onclick="setNumber('timeLimit',60)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">60s</button>
+              </div>
+            </div>
           </div>
 
           <div class="flex gap-2">
@@ -315,18 +344,57 @@ function renderOptionFields() {
           <input type="radio" name="tfCorrect" value="1"> False
         </label>
       </div>`;
+  } else if (type === 'image_choice') {
+    // Picture Choice: the image is the primary content of each option, with
+    // an optional caption. Single-answer, so radios (like 'single').
+    let rows = '';
+    for (let i = 0; i < 4; i++) {
+      rows += `
+        <div class="bg-black/10 rounded-lg p-2.5 space-y-1.5">
+          <div class="flex items-center gap-2">
+            <input type="radio" name="optCorrect" value="${i}" class="w-5 h-5 shrink-0">
+            <input id="optImg${i}" placeholder="🖼 Image URL${i >= 2 ? ' (optional)' : ''}" oninput="updateOptPreview(${i})" class="themed-input flex-1 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            <img id="optImgPrev${i}" class="hidden w-9 h-9 object-cover rounded-lg border border-white/10 shrink-0" onerror="this.classList.add('hidden')">
+          </div>
+          <input id="opt${i}" placeholder="Caption (optional)" class="themed-input w-full rounded-lg px-4 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        </div>`;
+    }
+    box.innerHTML = rows;
   } else {
+    // single / multi: text is primary, with an optional image per option.
     const inputType = type === 'multi' ? 'checkbox' : 'radio';
     let rows = '';
     for (let i = 0; i < 4; i++) {
       rows += `
-        <div class="flex items-center gap-2">
-          <input type="${inputType}" name="optCorrect" value="${i}" class="w-5 h-5 shrink-0">
-          <input id="opt${i}" placeholder="Option ${i + 1}${i >= 2 ? ' (optional)' : ''}" class="themed-input flex-1 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <div class="bg-black/10 rounded-lg p-2.5 space-y-1.5">
+          <div class="flex items-center gap-2">
+            <input type="${inputType}" name="optCorrect" value="${i}" class="w-5 h-5 shrink-0">
+            <input id="opt${i}" placeholder="Option ${i + 1}${i >= 2 ? ' (optional)' : ''}" class="themed-input flex-1 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            <img id="optImgPrev${i}" class="hidden w-9 h-9 object-cover rounded-lg border border-white/10 shrink-0" onerror="this.classList.add('hidden')">
+          </div>
+          <input id="optImg${i}" placeholder="🖼 Image URL (optional)" oninput="updateOptPreview(${i})" class="themed-input w-full rounded-lg px-4 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
         </div>`;
     }
     box.innerHTML = rows;
   }
+}
+
+function updateOptPreview(i) {
+  const input = document.getElementById(`optImg${i}`);
+  const img = document.getElementById(`optImgPrev${i}`);
+  if (!input || !img) return;
+  const url = input.value.trim();
+  if (url) { img.src = url; img.classList.remove('hidden'); } else { img.classList.add('hidden'); img.src = ''; }
+}
+
+function adjustNumber(id, delta, min) {
+  const el = document.getElementById(id);
+  const next = (parseInt(el.value) || 0) + delta;
+  el.value = Math.max(min, next);
+}
+
+function setNumber(id, value) {
+  document.getElementById(id).value = value;
 }
 
 function collectQuestionFormData() {
@@ -344,17 +412,30 @@ function collectQuestionFormData() {
     base.correct = parseInt(document.querySelector('input[name="tfCorrect"]:checked').value);
   } else {
     const opts = [];
+    const imgs = [];
     for (let i = 0; i < 4; i++) {
-      const val = document.getElementById(`opt${i}`).value.trim();
-      opts.push(val);
+      opts.push(document.getElementById(`opt${i}`).value.trim());
+      imgs.push(document.getElementById(`optImg${i}`).value.trim());
     }
     const checked = Array.from(document.querySelectorAll('input[name="optCorrect"]:checked')).map(el => parseInt(el.value));
-    // Map original slot index -> index in the filtered (non-empty) options list,
-    // so duplicate option text doesn't cause mismapping.
+    // Map original slot index -> index in the filtered (non-empty) options list.
+    // A slot counts as filled if it has text OR an image, so an image_choice
+    // option (usually blank caption + image) isn't dropped, and duplicate
+    // text doesn't cause mismapping.
     const slotToNewIndex = {};
     let newIdx = 0;
-    opts.forEach((val, i) => { if (val !== '') { slotToNewIndex[i] = newIdx; newIdx++; } });
-    base.options = opts.filter(o => o !== '');
+    const filteredOpts = [];
+    const filteredImgs = [];
+    opts.forEach((val, i) => {
+      const img = imgs[i];
+      if (val !== '' || img !== '') {
+        slotToNewIndex[i] = newIdx++;
+        filteredOpts.push(val);
+        filteredImgs.push(img || null);
+      }
+    });
+    base.options = filteredOpts;
+    base.option_images = filteredImgs;
     const correctNew = checked.map(i => slotToNewIndex[i]).filter(i => i !== undefined);
     base.correct = type === 'multi' ? correctNew : (correctNew.length ? correctNew[0] : 0);
   }
@@ -369,6 +450,9 @@ function submitQuestionForm() {
   }
   if (data.type === 'text' && data.correct_text.length === 0) {
     showToast('At least one accepted answer is required', 'error'); return;
+  }
+  if (data.type === 'image_choice' && data.option_images.some(img => !img)) {
+    showToast('Each option needs an image URL for a Picture Choice question', 'error'); return;
   }
   data.room = roomCode;
   if (editingId) {
@@ -417,6 +501,10 @@ function editQuestion(id) {
     document.querySelector(`input[name="tfCorrect"][value="${q.correct}"]`).checked = true;
   } else {
     (q.options || []).forEach((opt, i) => { document.getElementById(`opt${i}`).value = opt; });
+    (q.option_images || []).forEach((img, i) => {
+      const el = document.getElementById(`optImg${i}`);
+      if (el && img) { el.value = img; updateOptPreview(i); }
+    });
     const correctArr = q.type === 'multi' ? q.correct : [q.correct];
     correctArr.forEach(i => {
       const el = document.querySelector(`input[name="optCorrect"][value="${i}"]`);
@@ -447,7 +535,7 @@ socket.on('questions_updated', (data) => {
 });
 
 function typeLabel(type) {
-  return { single: 'Single', multi: 'Multi', true_false: 'True/False', text: 'Text' }[type] || type;
+  return { single: 'Single', multi: 'Multi', true_false: 'True/False', text: 'Text', image_choice: 'Picture' }[type] || type;
 }
 
 function renderQuestionList() {
@@ -464,6 +552,7 @@ function renderQuestionList() {
           <span class="bg-slate-800 text-slate-400 px-2 py-0.5 rounded border border-slate-700">${q.time_limit}s</span>
           <span class="bg-purple-900/50 text-purple-300 px-2 py-0.5 rounded border border-purple-700/50">${typeLabel(q.type)}</span>
           ${q.image_url ? '<span class="bg-teal-900/50 text-teal-300 px-2 py-0.5 rounded border border-teal-700/50">🖼 image</span>' : ''}
+          ${(q.option_images || []).some(Boolean) ? '<span class="bg-teal-900/50 text-teal-300 px-2 py-0.5 rounded border border-teal-700/50">🖼 option images</span>' : ''}
         </div>
       </div>
       <div class="flex items-center gap-1 shrink-0">
@@ -582,13 +671,18 @@ socket.on('question_ended', (data) => {
   let html = '';
   if (breakdown.kind === 'options') {
     const options = data.options || [];
+    const optionImages = data.option_images || [];
     const correctSet = Array.isArray(data.correct) ? data.correct : [data.correct];
     html = options.map((opt, i) => {
       const isCorrect = correctSet.includes(i);
+      const img = optionImages[i];
+      const label = opt
+        ? escapeHtml(opt)
+        : (img ? `<img src="${img}" class="inline-block w-6 h-6 object-cover rounded align-middle mr-1">Picture option` : `Option ${i + 1}`);
       return `
         <div class="${isCorrect ? 'correct-bar' : ''} bg-black/10 rounded-lg p-3">
           <div class="flex justify-between text-sm mb-1">
-            <span class="font-medium ${isCorrect ? 'text-emerald-400' : ''}">${isCorrect ? '✓ ' : ''}${escapeHtml(opt)}</span>
+            <span class="font-medium ${isCorrect ? 'text-emerald-400' : ''}">${isCorrect ? '✓ ' : ''}${label}</span>
             <span class="text-muted">${breakdown.counts[i]} votes (${breakdown.percentages[i]}%)</span>
           </div>
           <div class="w-full bg-black/20 rounded-full h-3 overflow-hidden">
