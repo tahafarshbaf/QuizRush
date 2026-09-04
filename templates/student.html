@@ -161,7 +161,7 @@ function showQuestionScreen(data) {
   document.getElementById('optionsBox').innerHTML = '';
   document.getElementById('textAnswerInput').value = '';
   const qTextEl = document.getElementById('qText');
-  qTextEl.innerText = data.text;
+  qTextEl.innerHTML = formatQuestionText(data.text);
   document.getElementById('progressIndicator').innerText = `Question ${data.index + 1} of ${data.total}`;
   document.getElementById('liveTicker').innerText = '';
 
@@ -337,12 +337,6 @@ socket.on('quiz_ended', (data) => {
   soundFanfare();
   celebrate();
 });
-
-function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.innerText = str == null ? '' : str;
-  return div.innerHTML;
-}
 </script>
 </body>
 </html>

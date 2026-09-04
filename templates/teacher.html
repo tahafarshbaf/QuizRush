@@ -61,7 +61,8 @@
       <div class="card rounded-xl p-6 text-center">
         <p class="text-muted text-sm mb-1">Room Code</p>
         <p id="roomCodeDisplay" class="text-3xl font-bold tracking-widest mb-3"></p>
-        <img id="qrImage" width="160" height="160" class="mx-auto rounded-lg bg-white p-2 border" style="border-color: var(--card-border)" alt="QR code to join">
+        <img id="qrImage" width="160" height="160" class="mx-auto rounded-lg bg-white p-2 border cursor-pointer" style="border-color: var(--card-border)" alt="QR code to join" onclick="openQrZoom()">
+        <button onclick="openQrZoom()" class="btn btn-outline text-xs px-3 py-1 rounded mt-2">Enlarge</button>
         <p class="text-muted text-xs mt-3">Students scan the QR code or visit <span id="joinUrlText" class="font-mono"></span></p>
       </div>
 
@@ -74,63 +75,11 @@
         <ul id="rosterList" class="space-y-2 max-h-56 overflow-y-auto pr-2"></ul>
       </div>
 
-      <!-- Add / Edit Question Card -->
+      <!-- Question Editor Launcher -->
       <div class="card rounded-xl p-6">
-        <h3 class="font-semibold mb-4"><span id="formTitle">Add Question</span></h3>
-        <div class="space-y-3">
-          <select id="qType" onchange="renderOptionFields()" class="themed-input w-full rounded-lg px-4 py-2.5 focus:outline-none">
-            <option value="single">Single Correct Answer</option>
-            <option value="multi">Multiple Correct Answers</option>
-            <option value="true_false">True / False</option>
-            <option value="text">Short Text Answer</option>
-            <option value="image_choice">Picture Choice (image options)</option>
-          </select>
-          <input id="qText" placeholder="Question text (supports LaTeX, e.g. $x^2+y^2=r^2$)" oninput="updatePreview()" class="themed-input w-full rounded-lg px-4 py-2.5 focus:outline-none">
-          <input id="qImage" placeholder="Question image URL (optional)" class="themed-input w-full rounded-lg px-4 py-2 focus:outline-none">
-
-          <div id="optionFields"></div>
-
-          <div id="questionPreview" class="hidden rounded-lg p-3 text-sm border" style="border-color: var(--card-border); background: var(--row-alt)"></div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div class="rounded-lg p-3 border" style="border-color: var(--card-border)">
-              <label class="block text-xs font-medium text-muted mb-2">Points</label>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="adjustNumber('points', -100, 0)" class="btn btn-outline w-8 h-8 shrink-0 rounded-lg">−</button>
-                <input id="points" type="number" value="1000" min="0" step="100" class="themed-input w-full text-center rounded-lg px-2 py-2 font-semibold focus:outline-none">
-                <button type="button" onclick="adjustNumber('points', 100, 0)" class="btn btn-outline w-8 h-8 shrink-0 rounded-lg">+</button>
-              </div>
-              <div class="flex gap-1 mt-2">
-                <button type="button" onclick="setNumber('points',500)" class="btn btn-plain flex-1 text-xs py-1 rounded">500</button>
-                <button type="button" onclick="setNumber('points',1000)" class="btn btn-plain flex-1 text-xs py-1 rounded">1000</button>
-                <button type="button" onclick="setNumber('points',2000)" class="btn btn-plain flex-1 text-xs py-1 rounded">2000</button>
-              </div>
-            </div>
-            <div class="rounded-lg p-3 border" style="border-color: var(--card-border)">
-              <label class="block text-xs font-medium text-muted mb-2">Time (sec)</label>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="adjustNumber('timeLimit', -5, 5)" class="btn btn-outline w-8 h-8 shrink-0 rounded-lg">−</button>
-                <input id="timeLimit" type="number" value="20" min="5" step="5" class="themed-input w-full text-center rounded-lg px-2 py-2 font-semibold focus:outline-none">
-                <button type="button" onclick="adjustNumber('timeLimit', 5, 5)" class="btn btn-outline w-8 h-8 shrink-0 rounded-lg">+</button>
-              </div>
-              <div class="flex gap-1 mt-2">
-                <button type="button" onclick="setNumber('timeLimit',10)" class="btn btn-plain flex-1 text-xs py-1 rounded">10s</button>
-                <button type="button" onclick="setNumber('timeLimit',20)" class="btn btn-plain flex-1 text-xs py-1 rounded">20s</button>
-                <button type="button" onclick="setNumber('timeLimit',30)" class="btn btn-plain flex-1 text-xs py-1 rounded">30s</button>
-                <button type="button" onclick="setNumber('timeLimit',60)" class="btn btn-plain flex-1 text-xs py-1 rounded">60s</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="flex gap-2">
-            <button onclick="submitQuestionForm()" id="submitFormBtn" class="btn btn-primary flex-1 py-2.5 rounded-lg">
-              Add Question
-            </button>
-            <button onclick="cancelEdit()" id="cancelEditBtn" class="hidden btn btn-outline py-2.5 px-4 rounded-lg">
-              Cancel
-            </button>
-          </div>
-        </div>
+        <h3 class="font-semibold mb-3">Questions</h3>
+        <p class="text-muted text-sm mb-4">Add or edit questions in a focused editor.</p>
+        <button onclick="openQuestionEditor()" class="btn btn-primary w-full py-2.5 rounded-lg">Add Question</button>
       </div>
 
       <!-- Import/Export/Templates -->
@@ -163,9 +112,12 @@
             <h3 id="liveQuestionText" class="text-xl font-semibold mb-2"></h3>
             <p class="text-muted text-sm">Answers: <span id="answerCount" class="font-semibold" style="color: var(--text-main)">0</span> / <span id="totalStudents" class="font-semibold" style="color: var(--text-main)">0</span></p>
           </div>
-          <button onclick="endNow()" class="btn btn-outline py-2 px-4 rounded-lg whitespace-nowrap">
-            End Early
-          </button>
+          <div class="flex flex-col items-end gap-2 shrink-0">
+            <div id="teacherTimer" class="text-2xl font-bold px-4 py-1 rounded-full border" style="border-color: var(--card-border)">--</div>
+            <button onclick="endNow()" class="btn btn-outline py-2 px-4 rounded-lg whitespace-nowrap">
+              End Early
+            </button>
+          </div>
         </div>
       </div>
 
@@ -208,6 +160,81 @@
       <button onclick="closeTemplatesModal()" class="text-2xl leading-none text-muted">&times;</button>
     </div>
     <div id="templatesList" class="space-y-2"></div>
+  </div>
+</div>
+
+<!-- QR Zoom Modal -->
+<div id="qrZoomModal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onclick="closeQrZoom()">
+  <div class="text-center" onclick="event.stopPropagation()">
+    <p id="qrZoomCode" class="text-white text-3xl font-bold tracking-widest mb-4"></p>
+    <img id="qrZoomImage" class="mx-auto rounded-lg bg-white p-4" style="width:min(80vw,480px); height:min(80vw,480px)" alt="QR code to join">
+    <button onclick="closeQrZoom()" class="btn btn-outline text-white mt-4 px-4 py-2 rounded-lg">Close</button>
+  </div>
+</div>
+
+<!-- Question Editor (full-screen) -->
+<div id="questionEditorScreen" class="hidden fixed inset-0 z-40 overflow-y-auto" style="background: var(--bg)">
+  <div class="max-w-2xl mx-auto p-4 md:p-8">
+    <div class="flex items-center justify-between mb-6 pb-4 border-b" style="border-color: var(--card-border)">
+      <h2 class="text-2xl font-bold"><span id="formTitle">Add Question</span></h2>
+      <button onclick="closeQuestionEditor()" class="btn btn-outline text-sm rounded-lg px-3 py-1.5">Close</button>
+    </div>
+
+    <div class="space-y-4">
+      <select id="qType" onchange="renderOptionFields()" class="themed-input w-full rounded-lg px-4 py-2.5 focus:outline-none">
+        <option value="single">Single Correct Answer</option>
+        <option value="multi">Multiple Correct Answers</option>
+        <option value="true_false">True / False</option>
+        <option value="text">Short Text Answer</option>
+        <option value="image_choice">Picture Choice (image options)</option>
+      </select>
+      <div>
+        <div class="flex gap-1.5 mb-1.5">
+          <button type="button" onclick="wrapSelection('qText','**')" title="Bold" class="btn btn-outline text-xs w-8 h-8 rounded font-bold">B</button>
+          <button type="button" onclick="wrapSelection('qText','*')" title="Italic" class="btn btn-outline text-xs w-8 h-8 rounded italic">I</button>
+        </div>
+        <textarea id="qText" rows="3" placeholder="Question text — supports **bold**, *italic*, line breaks, and LaTeX like $x^2+y^2=r^2$" oninput="updatePreview()" class="themed-input w-full rounded-lg px-4 py-2.5 focus:outline-none resize-y"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-muted mb-1.5">Question Image (optional)</label>
+        <div id="qImageDropzoneWrap"></div>
+      </div>
+
+      <div id="optionFields"></div>
+
+      <div id="questionPreview" class="hidden rounded-lg p-3 text-sm border" style="border-color: var(--card-border); background: var(--row-alt)"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-muted mb-2">Points</label>
+          <div class="grid grid-cols-3 gap-2 mb-2">
+            <button type="button" data-target="points" data-val="1" onclick="setNumber('points',1)" class="preset-btn py-2.5 rounded-lg">1</button>
+            <button type="button" data-target="points" data-val="2" onclick="setNumber('points',2)" class="preset-btn py-2.5 rounded-lg">2</button>
+            <button type="button" data-target="points" data-val="3" onclick="setNumber('points',3)" class="preset-btn py-2.5 rounded-lg">3</button>
+          </div>
+          <input id="points" type="number" value="1" min="0" step="1" oninput="syncPresets('points')" class="themed-input w-full text-center rounded-lg px-3 py-2 font-semibold focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-muted mb-2">Time Limit</label>
+          <div class="grid grid-cols-3 gap-2 mb-2">
+            <button type="button" data-target="timeLimit" data-val="60" onclick="setNumber('timeLimit',60)" class="preset-btn py-2.5 rounded-lg">1 min</button>
+            <button type="button" data-target="timeLimit" data-val="180" onclick="setNumber('timeLimit',180)" class="preset-btn py-2.5 rounded-lg">3 min</button>
+            <button type="button" data-target="timeLimit" data-val="300" onclick="setNumber('timeLimit',300)" class="preset-btn py-2.5 rounded-lg">5 min</button>
+          </div>
+          <input id="timeLimit" type="number" value="60" min="5" step="5" oninput="syncPresets('timeLimit')" class="themed-input w-full text-center rounded-lg px-3 py-2 font-semibold focus:outline-none">
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2 pb-8">
+        <button onclick="submitQuestionForm()" id="submitFormBtn" class="btn btn-primary flex-1 py-2.5 rounded-lg">
+          Add Question
+        </button>
+        <button onclick="cancelEdit()" class="btn btn-outline py-2.5 px-4 rounded-lg">
+          Cancel
+        </button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -256,6 +283,7 @@ socket.on('room_error', (data) => {
   // UI state so the teacher can try again.
   if (questionLive) {
     questionLive = false;
+    stopTeacherTimer();
     document.getElementById('liveCard').style.display = 'none';
     renderQuestionList();
   }
@@ -355,9 +383,9 @@ function renderOptionFields() {
         <div class="rounded-lg p-2.5 space-y-1.5 border" style="border-color: var(--card-border)">
           <div class="flex items-center gap-2">
             <input type="radio" name="optCorrect" value="${i}" onchange="updatePreview()" class="w-4 h-4 shrink-0">
-            <input id="optImg${i}" placeholder="Image URL${i >= 2 ? ' (optional)' : ''}" oninput="updateOptPreview(${i}); updatePreview()" class="themed-input flex-1 rounded-lg px-4 py-2 focus:outline-none">
-            <img id="optImgPrev${i}" class="hidden w-9 h-9 object-cover rounded-lg border shrink-0" style="border-color: var(--card-border)" onerror="this.classList.add('hidden')">
+            <span class="text-xs text-muted">Option ${i + 1}${i >= 2 ? ' (optional)' : ''}</span>
           </div>
+          ${imageDropzoneHtml('optImg' + i)}
           <input id="opt${i}" placeholder="Caption (optional)" oninput="updatePreview()" class="themed-input w-full rounded-lg px-4 py-1.5 text-xs focus:outline-none">
         </div>`;
     }
@@ -372,9 +400,11 @@ function renderOptionFields() {
           <div class="flex items-center gap-2">
             <input type="${inputType}" name="optCorrect" value="${i}" onchange="updatePreview()" class="w-4 h-4 shrink-0">
             <input id="opt${i}" placeholder="Option ${i + 1}${i >= 2 ? ' (optional)' : ''}" oninput="updatePreview()" class="themed-input flex-1 rounded-lg px-4 py-2 focus:outline-none">
-            <img id="optImgPrev${i}" class="hidden w-9 h-9 object-cover rounded-lg border shrink-0" style="border-color: var(--card-border)" onerror="this.classList.add('hidden')">
           </div>
-          <input id="optImg${i}" placeholder="Image URL (optional)" oninput="updateOptPreview(${i})" class="themed-input w-full rounded-lg px-4 py-1.5 text-xs focus:outline-none">
+          <details class="text-xs">
+            <summary class="text-muted cursor-pointer select-none">Add image (optional)</summary>
+            <div class="mt-1.5">${imageDropzoneHtml('optImg' + i)}</div>
+          </details>
         </div>`;
     }
     box.innerHTML = rows;
@@ -382,12 +412,70 @@ function renderOptionFields() {
   updatePreview();
 }
 
-function updateOptPreview(i) {
-  const input = document.getElementById(`optImg${i}`);
-  const img = document.getElementById(`optImgPrev${i}`);
-  if (!input || !img) return;
-  const url = input.value.trim();
-  if (url) { img.src = url; img.classList.remove('hidden'); } else { img.classList.add('hidden'); img.src = ''; }
+// ---------------- Image upload (drag & drop) ----------------
+
+function imageDropzoneHtml(prefix) {
+  return `
+    <div class="dropzone rounded-lg p-3 text-center cursor-pointer" id="${prefix}Dropzone"
+         ondragover="event.preventDefault(); this.classList.add('drag-over')"
+         ondragleave="this.classList.remove('drag-over')"
+         ondrop="handleImageDrop(event,'${prefix}')"
+         onclick="document.getElementById('${prefix}File').click()">
+      <img id="${prefix}Preview" class="hidden mx-auto mb-2 rounded max-h-28 object-contain">
+      <p id="${prefix}DropText" class="text-muted text-xs">Drag &amp; drop an image, or click to browse</p>
+      <input type="file" id="${prefix}File" accept="image/*" class="hidden" onchange="handleImageFile(this.files[0], '${prefix}')">
+    </div>
+    <input id="${prefix}Url" placeholder="or paste an image URL" oninput="onImageUrlInput('${prefix}')" class="themed-input w-full rounded-lg px-3 py-1.5 text-xs mt-1.5 focus:outline-none">
+  `;
+}
+
+function handleImageDrop(e, prefix) {
+  e.preventDefault();
+  const zone = document.getElementById(`${prefix}Dropzone`);
+  if (zone) zone.classList.remove('drag-over');
+  const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (file) handleImageFile(file, prefix);
+}
+
+async function handleImageFile(file, prefix) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { showToast('Please choose an image file', 'error'); return; }
+  const dropText = document.getElementById(`${prefix}DropText`);
+  const original = dropText.innerText;
+  dropText.innerText = 'Uploading...';
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('token', authToken);
+    const res = await fetch('/upload', { method: 'POST', body: form });
+    if (!res.ok) throw new Error('upload failed');
+    const data = await res.json();
+    setImageUrl(prefix, data.url);
+  } catch (err) {
+    showToast('Image upload failed', 'error');
+    dropText.innerText = original;
+  }
+}
+
+function setImageUrl(prefix, url) {
+  const urlInput = document.getElementById(`${prefix}Url`);
+  if (urlInput.value !== url) urlInput.value = url;
+  const preview = document.getElementById(`${prefix}Preview`);
+  const dropText = document.getElementById(`${prefix}DropText`);
+  if (url) {
+    preview.src = url;
+    preview.classList.remove('hidden');
+    dropText.innerText = 'Click or drop to replace';
+  } else {
+    preview.classList.add('hidden');
+    preview.src = '';
+    dropText.innerText = 'Drag & drop an image, or click to browse';
+  }
+  updatePreview();
+}
+
+function onImageUrlInput(prefix) {
+  setImageUrl(prefix, document.getElementById(`${prefix}Url`).value.trim());
 }
 
 // Live LaTeX preview of the question + option text while composing, so a
@@ -412,20 +500,40 @@ function updatePreview() {
   if (!text && optTexts.length === 0) { box.classList.add('hidden'); box.innerHTML = ''; return; }
   box.classList.remove('hidden');
   box.innerHTML = `
-    <p class="font-medium mb-1">${escapeHtml(text)}</p>
+    <p class="font-medium mb-1">${formatQuestionText(text)}</p>
     ${optTexts.length ? `<ul class="space-y-0.5 text-muted">${optTexts.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : ''}
   `;
   renderMath(box);
 }
 
-function adjustNumber(id, delta, min) {
-  const el = document.getElementById(id);
-  const next = (parseInt(el.value) || 0) + delta;
-  el.value = Math.max(min, next);
+// Wraps the current text selection in a textarea with a marker (e.g. '**'
+// for bold), or inserts the marker pair around the cursor if nothing is
+// selected — a minimal formatting toolbar without a rich-text editor.
+function wrapSelection(textareaId, marker) {
+  const ta = document.getElementById(textareaId);
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  const value = ta.value;
+  const selected = value.slice(start, end) || 'text';
+  ta.value = value.slice(0, start) + marker + selected + marker + value.slice(end);
+  ta.focus();
+  ta.selectionStart = start + marker.length;
+  ta.selectionEnd = start + marker.length + selected.length;
+  updatePreview();
+}
+
+// Highlights whichever preset chip matches the current input value, so the
+// points/time inputs read like a segmented control instead of a bare number.
+function syncPresets(id) {
+  const val = String(document.getElementById(id).value);
+  document.querySelectorAll(`.preset-btn[data-target="${id}"]`).forEach(b => {
+    b.classList.toggle('active', b.dataset.val === val);
+  });
 }
 
 function setNumber(id, value) {
   document.getElementById(id).value = value;
+  syncPresets(id);
 }
 
 function collectQuestionFormData() {
@@ -433,9 +541,9 @@ function collectQuestionFormData() {
   const base = {
     type,
     text: document.getElementById('qText').value.trim(),
-    image_url: document.getElementById('qImage').value.trim(),
-    points: parseInt(document.getElementById('points').value) || 1000,
-    time_limit: parseInt(document.getElementById('timeLimit').value) || 20,
+    image_url: document.getElementById('qImageUrl').value.trim(),
+    points: parseInt(document.getElementById('points').value) || 1,
+    time_limit: parseInt(document.getElementById('timeLimit').value) || 60,
   };
   if (type === 'text') {
     base.correct_text = document.getElementById('correctText').value.split(',').map(s => s.trim()).filter(Boolean);
@@ -446,7 +554,7 @@ function collectQuestionFormData() {
     const imgs = [];
     for (let i = 0; i < 4; i++) {
       opts.push(document.getElementById(`opt${i}`).value.trim());
-      imgs.push(document.getElementById(`optImg${i}`).value.trim());
+      imgs.push(document.getElementById(`optImg${i}Url`).value.trim());
     }
     const checked = Array.from(document.querySelectorAll('input[name="optCorrect"]:checked')).map(el => parseInt(el.value));
     // Map original slot index -> index in the filtered (non-empty) options list.
@@ -493,22 +601,44 @@ function submitQuestionForm() {
     socket.emit('add_question', data);
   }
   resetForm();
+  closeQuestionEditor();
 }
 
 function resetForm() {
   editingId = null;
   document.getElementById('formTitle').innerText = 'Add Question';
   document.getElementById('submitFormBtn').innerText = 'Add Question';
-  document.getElementById('cancelEditBtn').classList.add('hidden');
   document.getElementById('qText').value = '';
-  document.getElementById('qImage').value = '';
-  document.getElementById('points').value = 1000;
-  document.getElementById('timeLimit').value = 20;
+  document.getElementById('qImageDropzoneWrap').innerHTML = imageDropzoneHtml('qImage');
+  document.getElementById('points').value = 1;
+  document.getElementById('timeLimit').value = 60;
   document.getElementById('qType').value = 'single';
+  syncPresets('points');
+  syncPresets('timeLimit');
   renderOptionFields();
 }
 
-function cancelEdit() { resetForm(); }
+function cancelEdit() { resetForm(); closeQuestionEditor(); }
+
+// ---------------- Question Editor (full-screen) ----------------
+
+function openQuestionEditor(id) {
+  if (id) { editQuestion(id); } else { resetForm(); }
+  document.getElementById('questionEditorScreen').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeQuestionEditor() {
+  document.getElementById('questionEditorScreen').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+function openQrZoom() {
+  document.getElementById('qrZoomCode').innerText = roomCode || '';
+  document.getElementById('qrZoomImage').src = document.getElementById('qrImage').src;
+  document.getElementById('qrZoomModal').classList.remove('hidden');
+}
+function closeQrZoom() { document.getElementById('qrZoomModal').classList.add('hidden'); }
 
 function editQuestion(id) {
   const q = questions.find(x => x.id === id);
@@ -516,12 +646,14 @@ function editQuestion(id) {
   editingId = id;
   document.getElementById('formTitle').innerText = 'Edit Question';
   document.getElementById('submitFormBtn').innerText = 'Save Changes';
-  document.getElementById('cancelEditBtn').classList.remove('hidden');
   document.getElementById('qType').value = q.type;
   document.getElementById('qText').value = q.text;
-  document.getElementById('qImage').value = q.image_url || '';
+  document.getElementById('qImageDropzoneWrap').innerHTML = imageDropzoneHtml('qImage');
+  setImageUrl('qImage', q.image_url || '');
   document.getElementById('points').value = q.points;
   document.getElementById('timeLimit').value = q.time_limit;
+  syncPresets('points');
+  syncPresets('timeLimit');
   renderOptionFields();
 
   if (q.type === 'text') {
@@ -531,8 +663,7 @@ function editQuestion(id) {
   } else {
     (q.options || []).forEach((opt, i) => { document.getElementById(`opt${i}`).value = opt; });
     (q.option_images || []).forEach((img, i) => {
-      const el = document.getElementById(`optImg${i}`);
-      if (el && img) { el.value = img; updateOptPreview(i); }
+      if (img) setImageUrl('optImg' + i, img);
     });
     const correctArr = q.type === 'multi' ? q.correct : [q.correct];
     correctArr.forEach(i => {
@@ -541,7 +672,6 @@ function editQuestion(id) {
     });
   }
   updatePreview();
-  document.getElementById('formTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function deleteQuestion(id) {
@@ -576,7 +706,7 @@ function renderQuestionList() {
   document.getElementById('questionList').innerHTML = questions.map((q, i) => `
     <div class="q-row flex justify-between items-center p-4 rounded-lg border" style="border-color: var(--card-border)">
       <div class="flex-1 mr-4">
-        <span class="font-medium q-text">${i + 1}. ${escapeHtml(q.text)}</span>
+        <span class="font-medium q-text">${i + 1}. ${formatQuestionText(q.text)}</span>
         <div class="mt-1 flex gap-2 text-xs flex-wrap">
           <span class="badge px-2 py-0.5 rounded">${q.points} pts</span>
           <span class="badge px-2 py-0.5 rounded">${q.time_limit}s</span>
@@ -588,7 +718,7 @@ function renderQuestionList() {
       <div class="flex items-center gap-1 shrink-0">
         <button onclick="moveQuestion(${q.id}, -1)" class="btn btn-outline px-2 py-2 rounded" title="Move up">↑</button>
         <button onclick="moveQuestion(${q.id}, 1)" class="btn btn-outline px-2 py-2 rounded" title="Move down">↓</button>
-        <button onclick="editQuestion(${q.id})" class="btn btn-outline px-3 py-2 rounded text-sm">Edit</button>
+        <button onclick="openQuestionEditor(${q.id})" class="btn btn-outline px-3 py-2 rounded text-sm">Edit</button>
         <button onclick="deleteQuestion(${q.id})" class="btn btn-danger px-3 py-2 rounded text-sm">Delete</button>
         <button onclick="startQuestion(${q.id})" ${questionLive ? 'disabled' : ''} class="btn btn-primary px-4 py-2 rounded text-sm">Start</button>
       </div>
@@ -670,7 +800,7 @@ function startQuestion(id) {
   document.getElementById('podiumCard').style.display = 'none';
   document.getElementById('liveCard').style.display = 'block';
   const liveQuestionEl = document.getElementById('liveQuestionText');
-  liveQuestionEl.innerText = questions[idx].text;
+  liveQuestionEl.innerHTML = formatQuestionText(questions[idx].text);
   renderMath(liveQuestionEl);
   document.getElementById('answerCount').innerText = '0';
   document.getElementById('totalStudents').innerText = document.getElementById('studentCount').innerText;
@@ -679,7 +809,27 @@ function startQuestion(id) {
   document.getElementById('liveCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-socket.on('question_started', () => { /* teacher already has local question text; no-op */ });
+let teacherTimerInterval = null;
+
+function startTeacherTimer(seconds) {
+  clearInterval(teacherTimerInterval);
+  let remaining = seconds;
+  document.getElementById('teacherTimer').innerText = remaining;
+  teacherTimerInterval = setInterval(() => {
+    remaining--;
+    document.getElementById('teacherTimer').innerText = Math.max(remaining, 0);
+    if (remaining <= 0) clearInterval(teacherTimerInterval);
+  }, 1000);
+}
+
+function stopTeacherTimer() {
+  clearInterval(teacherTimerInterval);
+  document.getElementById('teacherTimer').innerText = '--';
+}
+
+// The server sends this to the teacher too (with the authoritative
+// time_limit), so the countdown here always matches what students see.
+socket.on('question_started', (data) => { startTeacherTimer(data.time_limit); });
 
 socket.on('answer_count', (data) => {
   document.getElementById('answerCount').innerText = data.count;
@@ -696,6 +846,7 @@ function endQuiz() {
 socket.on('question_ended', (data) => {
   soundReveal();
   questionLive = false;
+  stopTeacherTimer();
   renderQuestionList();
   document.getElementById('liveCard').style.display = 'none';
   document.getElementById('resultCard').style.display = 'block';
@@ -799,12 +950,6 @@ function renderPodium(lb) {
   setTimeout(() => {
     podium.querySelectorAll('.podium-bar').forEach(el => { el.style.height = el.dataset.h + 'px'; });
   }, 50);
-}
-
-function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.innerText = str == null ? '' : str;
-  return div.innerHTML;
 }
 
 renderOptionFields();

@@ -29,6 +29,7 @@ from flask_socketio import SocketIO, emit, join_room
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('QUIZ_SECRET_KEY', 'classroom-quiz-secret')
+app.config['MAX_CONTENT_LENGTH'] = 8 * 1024 * 1024  # 8MB cap on uploaded images
 socketio = SocketIO(app, async_mode='threading')
 
 TEACHER_PASSWORD = os.environ.get('QUIZ_TEACHER_PASSWORD', 'admin123')
@@ -36,6 +37,9 @@ DEBUG_MODE = os.environ.get('QUIZ_DEBUG', '0') == '1'
 DB_PATH = 'quiz.db'
 ROOM_CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no ambiguous 0/O/1/I
 PORT = int(os.environ.get('QUIZ_PORT', 5000))
+UPLOAD_DIR = os.path.join('static', 'uploads')
+ALLOWED_IMAGE_EXTS = {'.png', '.jpg', '.jpeg', '.gif', '.webp'}
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 _VIRTUAL_ADAPTER_HINTS = (
@@ -238,13 +242,13 @@ def make_question(data, qid):
     qtype = data.get('type', 'single')
     text = (data.get('text') or '').strip()
     try:
-        points = int(data.get('points') or 1000)
+        points = int(data.get('points') or 1)
     except (TypeError, ValueError):
-        points = 1000
+        points = 1
     try:
-        time_limit = int(data.get('time_limit') or 20)
+        time_limit = int(data.get('time_limit') or 60)
     except (TypeError, ValueError):
-        time_limit = 20
+        time_limit = 60
     image_url = (data.get('image_url') or '').strip() or None
 
     q = {'id': qid, 'type': qtype, 'text': text, 'image_url': image_url,
@@ -363,6 +367,25 @@ def qr_code(code):
     qrcode.make(join_url, box_size=8, border=2).save(buf, format='PNG')
     buf.seek(0)
     return Response(buf.getvalue(), mimetype='image/png')
+
+
+@app.route('/upload', methods=['POST'])
+def upload_image():
+    token = request.form.get('token', '')
+    if token not in teacher_tokens:
+        return Response('Unauthorized', status=401)
+
+    file = request.files.get('file')
+    if not file or not file.filename:
+        return Response('No file uploaded', status=400)
+
+    ext = os.path.splitext(file.filename)[1].lower()
+    if ext not in ALLOWED_IMAGE_EXTS:
+        return Response('Unsupported file type', status=400)
+
+    filename = f"{uuid.uuid4().hex}{ext}"
+    file.save(os.path.join(UPLOAD_DIR, filename))
+    return {'url': f'/static/uploads/{filename}'}
 
 
 @app.route('/export/<code>.csv')

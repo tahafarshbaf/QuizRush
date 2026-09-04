@@ -106,6 +106,28 @@ body {
 
 .correct-bar { box-shadow: 0 0 0 2px var(--success); }
 
+/* ---- Image dropzone ---- */
+.dropzone {
+  border: 2px dashed var(--input-border);
+  background: var(--row-alt);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.dropzone:hover, .dropzone.drag-over {
+  border-color: var(--accent);
+  background: var(--input-bg);
+}
+
+/* ---- Preset chips (points / time) ---- */
+.preset-btn {
+  border: 1px solid var(--input-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-weight: 600;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.preset-btn:hover { border-color: var(--accent); }
+.preset-btn.active { border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); }
+
 .toast { animation: toast-in 0.2s ease-out; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
 

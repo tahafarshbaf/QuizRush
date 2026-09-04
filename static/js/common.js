@@ -65,6 +65,26 @@ function showToast(message, type) {
   }, 3500);
 }
 
+// ---------- Text helpers ----------
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.innerText = str == null ? '' : str;
+  return div.innerHTML;
+}
+
+// Lightweight formatting for question text: **bold**, *italic*, line breaks.
+// Escapes first so no markup can be smuggled in through the raw text — only
+// the exact patterns below become real tags.
+function formatQuestionText(str) {
+  let html = escapeHtml(str);
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/__(.+?)__/g, '<strong>$1</strong>');
+  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  html = html.replace(/_(.+?)_/g, '<em>$1</em>');
+  html = html.replace(/\n/g, '<br>');
+  return html;
+}
+
 // ---------- LaTeX (KaTeX) ----------
 // Renders $...$, $$...$$, \(...\) and \[...\] inside the given element(s).
 // Question/option text goes through escapeHtml() before this runs, so raw
