@@ -1,6 +1,6 @@
 # QuizRush
 
-**[فارسی](README.fa.md) | English**
+**[فارسی](README.md) | English**
 
 A real-time interactive classroom quiz platform for teachers and students over a local network — built with Flask and Flask-SocketIO.
 

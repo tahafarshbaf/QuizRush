@@ -1,6 +1,6 @@
 # QuizRush
 
-**فارسی | [English](README.md)**
+**فارسی | [English](README.en.md)**
 
 یک پلتفرم آزمون‌گیری کلاسی به‌صورت زنده (real-time) برای معلم و دانش‌آموزان روی شبکه محلی (LAN) — با Flask و Flask-SocketIO ساخته شده.
 
