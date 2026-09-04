@@ -16,39 +16,37 @@
 <body class="min-h-screen p-4 md:p-8">
 
 <!-- Login Screen -->
-<div id="loginScreen" class="max-w-md mx-auto mt-20 card rounded-3xl p-8 shadow-2xl text-center">
-  <h2 class="text-3xl font-bold mb-6 flex items-center justify-center gap-2">🔒 Teacher Login</h2>
-  <input id="passwordInput" type="password" placeholder="Enter teacher password" class="themed-input w-full px-5 py-3 rounded-xl mb-4 text-center focus:outline-none focus:ring-2 focus:ring-indigo-400">
-  <button onclick="doLogin()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl">Login</button>
-  <p id="loginError" class="text-red-400 mt-4 h-5"></p>
+<div id="loginScreen" class="max-w-md mx-auto mt-20 card rounded-xl p-8 text-center">
+  <h2 class="text-2xl font-bold mb-6">Teacher Login</h2>
+  <input id="passwordInput" type="password" placeholder="Password" class="themed-input w-full px-4 py-2.5 rounded-lg mb-4 text-center focus:outline-none">
+  <button onclick="doLogin()" class="btn btn-primary w-full py-2.5 rounded-lg">Login</button>
+  <p id="loginError" class="mt-4 h-5" style="color: var(--danger)"></p>
 </div>
 
 <!-- Room Choice Screen -->
-<div id="roomChoiceScreen" class="hidden max-w-md mx-auto mt-20 card rounded-3xl p-8 shadow-2xl text-center">
-  <h2 class="text-3xl font-bold mb-6">Start a Class</h2>
-  <button onclick="createRoom()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl mb-4">
-    ➕ Create New Room
+<div id="roomChoiceScreen" class="hidden max-w-md mx-auto mt-20 card rounded-xl p-8 text-center">
+  <h2 class="text-2xl font-bold mb-6">Start a Class</h2>
+  <button onclick="createRoom()" class="btn btn-primary w-full py-2.5 rounded-lg mb-4">
+    Create New Room
   </button>
-  <div class="text-muted my-2">— or resume an existing room from this session —</div>
+  <div class="text-muted text-sm my-2">or resume an existing room from this session</div>
   <div class="flex gap-2 mt-2">
-    <input id="joinRoomCodeInput" placeholder="ROOM CODE" class="themed-input flex-1 px-4 py-3 rounded-xl text-center uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-400">
-    <button onclick="joinExistingRoom()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-5 rounded-xl">Resume</button>
+    <input id="joinRoomCodeInput" placeholder="ROOM CODE" class="themed-input flex-1 px-4 py-2.5 rounded-lg text-center uppercase tracking-widest focus:outline-none">
+    <button onclick="joinExistingRoom()" class="btn btn-outline px-5 rounded-lg">Resume</button>
   </div>
-  <p id="roomError" class="text-red-400 mt-4 h-5"></p>
+  <p id="roomError" class="mt-4 h-5" style="color: var(--danger)"></p>
 </div>
 
 <!-- Main Dashboard -->
 <div id="dashboard" class="hidden max-w-6xl mx-auto">
 
-  <div class="flex flex-col md:flex-row items-center justify-between mb-8 pb-4 border-b border-white/10 gap-4">
-    <h2 class="text-3xl font-extrabold flex items-center gap-3">
-      <span>👩‍🏫</span> Teacher Panel
-    </h2>
+  <div class="flex flex-col md:flex-row items-center justify-between mb-8 pb-4 border-b gap-4" style="border-color: var(--card-border)">
+    <h2 class="text-2xl font-bold">Teacher Dashboard</h2>
     <div class="flex items-center gap-2">
-      <button onclick="toggleTheme()" class="theme-btn text-xl bg-white/10 hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center border border-white/10">☀️</button>
-      <button onclick="toggleMute()" class="mute-btn text-xl bg-white/10 hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center border border-white/10">🔊</button>
-      <a id="csvExportLink" href="#" class="bg-slate-700 hover:bg-slate-600 text-white font-semibold py-2 px-4 rounded-lg text-sm">⬇ Export Results CSV</a>
-      <button onclick="endQuiz()" class="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-6 rounded-lg shadow-lg hover:shadow-red-500/30">
+      <button onclick="toggleTheme()" class="theme-btn btn btn-outline text-sm rounded-lg px-3 py-1.5">Light</button>
+      <button onclick="toggleMute()" class="mute-btn btn btn-outline text-sm rounded-lg px-3 py-1.5">Sound: On</button>
+      <a id="csvExportLink" href="#" class="btn btn-outline text-sm rounded-lg px-3 py-1.5">Export CSV</a>
+      <button onclick="endQuiz()" class="btn btn-danger text-sm rounded-lg px-4 py-1.5">
         Finish Quiz
       </button>
     </div>
@@ -60,73 +58,75 @@
     <div class="lg:col-span-1 flex flex-col gap-6">
 
       <!-- Room Code / QR Card -->
-      <div class="card rounded-2xl p-6 shadow-xl text-center">
+      <div class="card rounded-xl p-6 text-center">
         <p class="text-muted text-sm mb-1">Room Code</p>
-        <p id="roomCodeDisplay" class="text-4xl font-black tracking-widest mb-3"></p>
-        <img id="qrImage" width="180" height="180" class="mx-auto rounded-lg bg-white p-2" alt="QR code to join">
+        <p id="roomCodeDisplay" class="text-3xl font-bold tracking-widest mb-3"></p>
+        <img id="qrImage" width="160" height="160" class="mx-auto rounded-lg bg-white p-2 border" style="border-color: var(--card-border)" alt="QR code to join">
         <p class="text-muted text-xs mt-3">Students scan the QR code or visit <span id="joinUrlText" class="font-mono"></span></p>
       </div>
 
       <!-- Roster Card -->
-      <div class="card rounded-2xl p-6 shadow-xl">
-        <h3 class="font-bold text-lg mb-4 flex justify-between items-center">
+      <div class="card rounded-xl p-6">
+        <h3 class="font-semibold mb-4 flex justify-between items-center">
           <span>Connected Students</span>
-          <span id="studentCount" class="bg-indigo-500 text-white px-3 py-1 rounded-full text-sm">0</span>
+          <span id="studentCount" class="badge px-2.5 py-0.5 rounded-full text-xs">0</span>
         </h3>
         <ul id="rosterList" class="space-y-2 max-h-56 overflow-y-auto pr-2"></ul>
       </div>
 
       <!-- Add / Edit Question Card -->
-      <div class="card rounded-2xl p-6 shadow-xl">
-        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><span id="formIcon">➕</span> <span id="formTitle">Add Question</span></h3>
+      <div class="card rounded-xl p-6">
+        <h3 class="font-semibold mb-4"><span id="formTitle">Add Question</span></h3>
         <div class="space-y-3">
-          <select id="qType" onchange="renderOptionFields()" class="themed-input w-full rounded-lg px-4 py-2.5 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+          <select id="qType" onchange="renderOptionFields()" class="themed-input w-full rounded-lg px-4 py-2.5 focus:outline-none">
             <option value="single">Single Correct Answer</option>
             <option value="multi">Multiple Correct Answers</option>
             <option value="true_false">True / False</option>
             <option value="text">Short Text Answer</option>
             <option value="image_choice">Picture Choice (image options)</option>
           </select>
-          <input id="qText" placeholder="Question text" class="themed-input w-full rounded-lg px-4 py-2.5 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-          <input id="qImage" placeholder="Question image URL (optional)" class="themed-input w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+          <input id="qText" placeholder="Question text (supports LaTeX, e.g. $x^2+y^2=r^2$)" oninput="updatePreview()" class="themed-input w-full rounded-lg px-4 py-2.5 focus:outline-none">
+          <input id="qImage" placeholder="Question image URL (optional)" class="themed-input w-full rounded-lg px-4 py-2 focus:outline-none">
 
           <div id="optionFields"></div>
 
+          <div id="questionPreview" class="hidden rounded-lg p-3 text-sm border" style="border-color: var(--card-border); background: var(--row-alt)"></div>
+
           <div class="grid grid-cols-2 gap-3">
-            <div class="bg-black/10 rounded-xl p-3">
-              <label class="flex items-center gap-1.5 text-xs font-semibold text-muted mb-2">⭐ Points</label>
+            <div class="rounded-lg p-3 border" style="border-color: var(--card-border)">
+              <label class="block text-xs font-medium text-muted mb-2">Points</label>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="adjustNumber('points', -100, 0)" class="w-8 h-8 shrink-0 rounded-lg bg-white/10 hover:bg-white/20 font-bold">−</button>
-                <input id="points" type="number" value="1000" min="0" step="100" class="themed-input w-full text-center rounded-lg px-2 py-2 font-bold text-lg focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                <button type="button" onclick="adjustNumber('points', 100, 0)" class="w-8 h-8 shrink-0 rounded-lg bg-white/10 hover:bg-white/20 font-bold">+</button>
+                <button type="button" onclick="adjustNumber('points', -100, 0)" class="btn btn-outline w-8 h-8 shrink-0 rounded-lg">−</button>
+                <input id="points" type="number" value="1000" min="0" step="100" class="themed-input w-full text-center rounded-lg px-2 py-2 font-semibold focus:outline-none">
+                <button type="button" onclick="adjustNumber('points', 100, 0)" class="btn btn-outline w-8 h-8 shrink-0 rounded-lg">+</button>
               </div>
               <div class="flex gap-1 mt-2">
-                <button type="button" onclick="setNumber('points',500)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">500</button>
-                <button type="button" onclick="setNumber('points',1000)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">1000</button>
-                <button type="button" onclick="setNumber('points',2000)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">2000</button>
+                <button type="button" onclick="setNumber('points',500)" class="btn btn-plain flex-1 text-xs py-1 rounded">500</button>
+                <button type="button" onclick="setNumber('points',1000)" class="btn btn-plain flex-1 text-xs py-1 rounded">1000</button>
+                <button type="button" onclick="setNumber('points',2000)" class="btn btn-plain flex-1 text-xs py-1 rounded">2000</button>
               </div>
             </div>
-            <div class="bg-black/10 rounded-xl p-3">
-              <label class="flex items-center gap-1.5 text-xs font-semibold text-muted mb-2">⏱ Time (sec)</label>
+            <div class="rounded-lg p-3 border" style="border-color: var(--card-border)">
+              <label class="block text-xs font-medium text-muted mb-2">Time (sec)</label>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="adjustNumber('timeLimit', -5, 5)" class="w-8 h-8 shrink-0 rounded-lg bg-white/10 hover:bg-white/20 font-bold">−</button>
-                <input id="timeLimit" type="number" value="20" min="5" step="5" class="themed-input w-full text-center rounded-lg px-2 py-2 font-bold text-lg focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                <button type="button" onclick="adjustNumber('timeLimit', 5, 5)" class="w-8 h-8 shrink-0 rounded-lg bg-white/10 hover:bg-white/20 font-bold">+</button>
+                <button type="button" onclick="adjustNumber('timeLimit', -5, 5)" class="btn btn-outline w-8 h-8 shrink-0 rounded-lg">−</button>
+                <input id="timeLimit" type="number" value="20" min="5" step="5" class="themed-input w-full text-center rounded-lg px-2 py-2 font-semibold focus:outline-none">
+                <button type="button" onclick="adjustNumber('timeLimit', 5, 5)" class="btn btn-outline w-8 h-8 shrink-0 rounded-lg">+</button>
               </div>
               <div class="flex gap-1 mt-2">
-                <button type="button" onclick="setNumber('timeLimit',10)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">10s</button>
-                <button type="button" onclick="setNumber('timeLimit',20)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">20s</button>
-                <button type="button" onclick="setNumber('timeLimit',30)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">30s</button>
-                <button type="button" onclick="setNumber('timeLimit',60)" class="flex-1 text-xs py-1 rounded bg-white/5 hover:bg-white/15 text-muted">60s</button>
+                <button type="button" onclick="setNumber('timeLimit',10)" class="btn btn-plain flex-1 text-xs py-1 rounded">10s</button>
+                <button type="button" onclick="setNumber('timeLimit',20)" class="btn btn-plain flex-1 text-xs py-1 rounded">20s</button>
+                <button type="button" onclick="setNumber('timeLimit',30)" class="btn btn-plain flex-1 text-xs py-1 rounded">30s</button>
+                <button type="button" onclick="setNumber('timeLimit',60)" class="btn btn-plain flex-1 text-xs py-1 rounded">60s</button>
               </div>
             </div>
           </div>
 
           <div class="flex gap-2">
-            <button onclick="submitQuestionForm()" id="submitFormBtn" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-lg">
+            <button onclick="submitQuestionForm()" id="submitFormBtn" class="btn btn-primary flex-1 py-2.5 rounded-lg">
               Add Question
             </button>
-            <button onclick="cancelEdit()" id="cancelEditBtn" class="hidden bg-slate-600 hover:bg-slate-500 text-white font-semibold py-2.5 px-4 rounded-lg">
+            <button onclick="cancelEdit()" id="cancelEditBtn" class="hidden btn btn-outline py-2.5 px-4 rounded-lg">
               Cancel
             </button>
           </div>
@@ -134,13 +134,13 @@
       </div>
 
       <!-- Import/Export/Templates -->
-      <div class="card rounded-2xl p-6 shadow-xl">
-        <h3 class="font-bold text-lg mb-4">Quiz Library</h3>
+      <div class="card rounded-xl p-6">
+        <h3 class="font-semibold mb-4">Quiz Library</h3>
         <div class="grid grid-cols-2 gap-2">
-          <button onclick="exportQuestionsJson()" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium py-2 rounded-lg">⬇ Export JSON</button>
-          <button onclick="document.getElementById('importFileInput').click()" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium py-2 rounded-lg">⬆ Import JSON</button>
-          <button onclick="saveTemplate()" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium py-2 rounded-lg">💾 Save Template</button>
-          <button onclick="openTemplatesModal()" class="bg-slate-700 hover:bg-slate-600 text-white text-sm font-medium py-2 rounded-lg">📂 Load Template</button>
+          <button onclick="exportQuestionsJson()" class="btn btn-outline text-sm py-2 rounded-lg">Export JSON</button>
+          <button onclick="document.getElementById('importFileInput').click()" class="btn btn-outline text-sm py-2 rounded-lg">Import JSON</button>
+          <button onclick="saveTemplate()" class="btn btn-outline text-sm py-2 rounded-lg">Save Template</button>
+          <button onclick="openTemplatesModal()" class="btn btn-outline text-sm py-2 rounded-lg">Load Template</button>
         </div>
         <input type="file" id="importFileInput" accept="application/json" class="hidden" onchange="importQuestionsJson(event)">
       </div>
@@ -151,45 +151,47 @@
     <div class="lg:col-span-2 flex flex-col gap-6">
 
       <!-- Live State Card -->
-      <div id="liveCard" style="display:none" class="bg-gradient-to-r from-indigo-900 to-purple-900 rounded-2xl p-6 shadow-xl border border-indigo-700/50">
+      <div id="liveCard" style="display:none; border-color: var(--accent)" class="card rounded-xl p-6 border-2">
         <div class="flex justify-between items-start">
           <div class="flex-1 mr-4">
             <div class="flex items-center gap-2 mb-2">
-              <span class="inline-block bg-red-500 text-white text-xs font-bold px-2 py-1 rounded uppercase tracking-wider animate-pulse">Live Now</span>
-              <span id="progressIndicator" class="text-indigo-300 text-sm font-semibold"></span>
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
+                <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background: var(--danger)"></span>Live
+              </span>
+              <span id="progressIndicator" class="text-muted text-sm font-medium"></span>
             </div>
-            <h3 id="liveQuestionText" class="text-2xl font-bold text-white mb-2"></h3>
-            <p class="text-indigo-200">Answers: <span id="answerCount" class="font-bold text-white">0</span> / <span id="totalStudents" class="font-bold text-white">0</span></p>
+            <h3 id="liveQuestionText" class="text-xl font-semibold mb-2"></h3>
+            <p class="text-muted text-sm">Answers: <span id="answerCount" class="font-semibold" style="color: var(--text-main)">0</span> / <span id="totalStudents" class="font-semibold" style="color: var(--text-main)">0</span></p>
           </div>
-          <button onclick="endNow()" class="bg-white/10 hover:bg-white/20 text-white border border-white/30 py-2 px-4 rounded-lg font-medium whitespace-nowrap">
+          <button onclick="endNow()" class="btn btn-outline py-2 px-4 rounded-lg whitespace-nowrap">
             End Early
           </button>
         </div>
       </div>
 
       <!-- Result Card -->
-      <div id="resultCard" style="display:none" class="card rounded-2xl p-6 shadow-xl">
-        <h3 class="font-bold text-xl mb-6 flex items-center gap-2"><span>📊</span> Results</h3>
+      <div id="resultCard" style="display:none" class="card rounded-xl p-6">
+        <h3 class="font-semibold text-lg mb-6">Results</h3>
         <div id="resultBars" class="space-y-4"></div>
       </div>
 
       <!-- Podium Card -->
-      <div id="podiumCard" style="display:none" class="card rounded-2xl p-6 shadow-xl text-center">
-        <h3 class="font-bold text-xl mb-6">🏁 Final Results</h3>
+      <div id="podiumCard" style="display:none" class="card rounded-xl p-6 text-center">
+        <h3 class="font-semibold text-lg mb-6">Final Results</h3>
         <div id="podium" class="flex items-end justify-center gap-4 h-56"></div>
       </div>
 
       <!-- Leaderboard Card -->
-      <div class="card rounded-2xl p-6 shadow-xl">
-        <h3 class="font-bold text-xl mb-4 flex items-center gap-2"><span>🏆</span> Leaderboard</h3>
-        <div class="bg-black/10 rounded-xl p-4">
+      <div class="card rounded-xl p-6">
+        <h3 class="font-semibold text-lg mb-4">Leaderboard</h3>
+        <div class="rounded-lg p-4 border" style="border-color: var(--card-border)">
           <ol id="leaderboard" class="space-y-3 list-decimal list-inside"></ol>
         </div>
       </div>
 
       <!-- Question List -->
-      <div class="card rounded-2xl p-6 shadow-xl">
-        <h3 class="font-bold text-xl mb-4 flex items-center gap-2"><span>📋</span> Question List</h3>
+      <div class="card rounded-xl p-6">
+        <h3 class="font-semibold text-lg mb-4">Questions</h3>
         <div id="questionList" class="space-y-3"></div>
       </div>
 
@@ -199,11 +201,11 @@
 </div>
 
 <!-- Templates Modal -->
-<div id="templatesModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-  <div class="card rounded-2xl p-6 shadow-2xl max-w-md w-full max-h-[80vh] overflow-y-auto">
+<div id="templatesModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+  <div class="card rounded-xl p-6 max-w-md w-full max-h-[80vh] overflow-y-auto">
     <div class="flex justify-between items-center mb-4">
-      <h3 class="font-bold text-lg">Load Template</h3>
-      <button onclick="closeTemplatesModal()" class="text-2xl leading-none">&times;</button>
+      <h3 class="font-semibold text-lg">Load Template</h3>
+      <button onclick="closeTemplatesModal()" class="text-2xl leading-none text-muted">&times;</button>
     </div>
     <div id="templatesList" class="space-y-2"></div>
   </div>
@@ -299,15 +301,15 @@ function renderRoster(list) {
   // content via escapeHtml) to avoid breaking out of the attribute when a name
   // contains a quote character.
   document.getElementById('rosterList').innerHTML = list.map(s => `
-    <li class="flex items-center justify-between gap-2 bg-black/10 rounded-lg px-3 py-2">
+    <li class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 border" style="border-color: var(--card-border)">
       <span class="flex items-center gap-2 truncate">
-        <span class="w-2 h-2 rounded-full ${s.online ? 'bg-green-500' : 'bg-slate-500'}"></span>
+        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background: ${s.online ? 'var(--success)' : 'var(--text-muted)'}"></span>
         <span class="truncate">${escapeHtml(s.name)}</span>
         <span class="text-muted text-xs">(${s.score})</span>
       </span>
       <span class="flex gap-1 shrink-0">
-        <button title="Rename" onclick="renameStudent('${s.token}')" class="text-sm px-2 py-1 rounded bg-white/10 hover:bg-white/20">✏️</button>
-        <button title="Kick" onclick="kickStudent('${s.token}')" class="text-sm px-2 py-1 rounded bg-red-500/20 hover:bg-red-500/40 text-red-300">✕</button>
+        <button title="Rename" onclick="renameStudent('${s.token}')" class="btn btn-outline text-xs px-2 py-1 rounded">Rename</button>
+        <button title="Remove" onclick="kickStudent('${s.token}')" class="btn btn-danger text-xs px-2 py-1 rounded">Remove</button>
       </span>
     </li>`).join('');
 }
@@ -333,14 +335,14 @@ function renderOptionFields() {
   const type = document.getElementById('qType').value;
   const box = document.getElementById('optionFields');
   if (type === 'text') {
-    box.innerHTML = `<input id="correctText" placeholder="Accepted answers (comma separated)" class="themed-input w-full rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">`;
+    box.innerHTML = `<input id="correctText" placeholder="Accepted answers (comma separated)" oninput="updatePreview()" class="themed-input w-full rounded-lg px-4 py-2 focus:outline-none">`;
   } else if (type === 'true_false') {
     box.innerHTML = `
       <div class="flex gap-3">
-        <label class="flex-1 flex items-center gap-2 bg-black/10 rounded-lg px-4 py-2 cursor-pointer">
+        <label class="flex-1 flex items-center gap-2 rounded-lg px-4 py-2 cursor-pointer border" style="border-color: var(--card-border)">
           <input type="radio" name="tfCorrect" value="0" checked> True
         </label>
-        <label class="flex-1 flex items-center gap-2 bg-black/10 rounded-lg px-4 py-2 cursor-pointer">
+        <label class="flex-1 flex items-center gap-2 rounded-lg px-4 py-2 cursor-pointer border" style="border-color: var(--card-border)">
           <input type="radio" name="tfCorrect" value="1"> False
         </label>
       </div>`;
@@ -350,13 +352,13 @@ function renderOptionFields() {
     let rows = '';
     for (let i = 0; i < 4; i++) {
       rows += `
-        <div class="bg-black/10 rounded-lg p-2.5 space-y-1.5">
+        <div class="rounded-lg p-2.5 space-y-1.5 border" style="border-color: var(--card-border)">
           <div class="flex items-center gap-2">
-            <input type="radio" name="optCorrect" value="${i}" class="w-5 h-5 shrink-0">
-            <input id="optImg${i}" placeholder="🖼 Image URL${i >= 2 ? ' (optional)' : ''}" oninput="updateOptPreview(${i})" class="themed-input flex-1 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            <img id="optImgPrev${i}" class="hidden w-9 h-9 object-cover rounded-lg border border-white/10 shrink-0" onerror="this.classList.add('hidden')">
+            <input type="radio" name="optCorrect" value="${i}" onchange="updatePreview()" class="w-4 h-4 shrink-0">
+            <input id="optImg${i}" placeholder="Image URL${i >= 2 ? ' (optional)' : ''}" oninput="updateOptPreview(${i}); updatePreview()" class="themed-input flex-1 rounded-lg px-4 py-2 focus:outline-none">
+            <img id="optImgPrev${i}" class="hidden w-9 h-9 object-cover rounded-lg border shrink-0" style="border-color: var(--card-border)" onerror="this.classList.add('hidden')">
           </div>
-          <input id="opt${i}" placeholder="Caption (optional)" class="themed-input w-full rounded-lg px-4 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+          <input id="opt${i}" placeholder="Caption (optional)" oninput="updatePreview()" class="themed-input w-full rounded-lg px-4 py-1.5 text-xs focus:outline-none">
         </div>`;
     }
     box.innerHTML = rows;
@@ -366,17 +368,18 @@ function renderOptionFields() {
     let rows = '';
     for (let i = 0; i < 4; i++) {
       rows += `
-        <div class="bg-black/10 rounded-lg p-2.5 space-y-1.5">
+        <div class="rounded-lg p-2.5 space-y-1.5 border" style="border-color: var(--card-border)">
           <div class="flex items-center gap-2">
-            <input type="${inputType}" name="optCorrect" value="${i}" class="w-5 h-5 shrink-0">
-            <input id="opt${i}" placeholder="Option ${i + 1}${i >= 2 ? ' (optional)' : ''}" class="themed-input flex-1 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-            <img id="optImgPrev${i}" class="hidden w-9 h-9 object-cover rounded-lg border border-white/10 shrink-0" onerror="this.classList.add('hidden')">
+            <input type="${inputType}" name="optCorrect" value="${i}" onchange="updatePreview()" class="w-4 h-4 shrink-0">
+            <input id="opt${i}" placeholder="Option ${i + 1}${i >= 2 ? ' (optional)' : ''}" oninput="updatePreview()" class="themed-input flex-1 rounded-lg px-4 py-2 focus:outline-none">
+            <img id="optImgPrev${i}" class="hidden w-9 h-9 object-cover rounded-lg border shrink-0" style="border-color: var(--card-border)" onerror="this.classList.add('hidden')">
           </div>
-          <input id="optImg${i}" placeholder="🖼 Image URL (optional)" oninput="updateOptPreview(${i})" class="themed-input w-full rounded-lg px-4 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+          <input id="optImg${i}" placeholder="Image URL (optional)" oninput="updateOptPreview(${i})" class="themed-input w-full rounded-lg px-4 py-1.5 text-xs focus:outline-none">
         </div>`;
     }
     box.innerHTML = rows;
   }
+  updatePreview();
 }
 
 function updateOptPreview(i) {
@@ -385,6 +388,34 @@ function updateOptPreview(i) {
   if (!input || !img) return;
   const url = input.value.trim();
   if (url) { img.src = url; img.classList.remove('hidden'); } else { img.classList.add('hidden'); img.src = ''; }
+}
+
+// Live LaTeX preview of the question + option text while composing, so a
+// teacher can verify $...$ math renders correctly before it ever reaches
+// students.
+function updatePreview() {
+  const box = document.getElementById('questionPreview');
+  const text = document.getElementById('qText').value.trim();
+  const type = document.getElementById('qType').value;
+  let optTexts = [];
+  if (type === 'text') {
+    const ct = document.getElementById('correctText');
+    optTexts = ct ? [`Accepted: ${ct.value}`] : [];
+  } else if (type === 'true_false') {
+    optTexts = ['True', 'False'];
+  } else {
+    for (let i = 0; i < 4; i++) {
+      const el = document.getElementById(`opt${i}`);
+      if (el && el.value.trim()) optTexts.push(el.value.trim());
+    }
+  }
+  if (!text && optTexts.length === 0) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <p class="font-medium mb-1">${escapeHtml(text)}</p>
+    ${optTexts.length ? `<ul class="space-y-0.5 text-muted">${optTexts.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : ''}
+  `;
+  renderMath(box);
 }
 
 function adjustNumber(id, delta, min) {
@@ -466,7 +497,6 @@ function submitQuestionForm() {
 
 function resetForm() {
   editingId = null;
-  document.getElementById('formIcon').innerText = '➕';
   document.getElementById('formTitle').innerText = 'Add Question';
   document.getElementById('submitFormBtn').innerText = 'Add Question';
   document.getElementById('cancelEditBtn').classList.add('hidden');
@@ -484,7 +514,6 @@ function editQuestion(id) {
   const q = questions.find(x => x.id === id);
   if (!q) return;
   editingId = id;
-  document.getElementById('formIcon').innerText = '✏️';
   document.getElementById('formTitle').innerText = 'Edit Question';
   document.getElementById('submitFormBtn').innerText = 'Save Changes';
   document.getElementById('cancelEditBtn').classList.remove('hidden');
@@ -511,6 +540,7 @@ function editQuestion(id) {
       if (el) el.checked = true;
     });
   }
+  updatePreview();
   document.getElementById('formTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
@@ -544,25 +574,26 @@ function renderQuestionList() {
     return;
   }
   document.getElementById('questionList').innerHTML = questions.map((q, i) => `
-    <div class="flex justify-between items-center bg-black/10 p-4 rounded-xl">
+    <div class="q-row flex justify-between items-center p-4 rounded-lg border" style="border-color: var(--card-border)">
       <div class="flex-1 mr-4">
-        <span class="font-medium">${i + 1}. ${escapeHtml(q.text)}</span>
+        <span class="font-medium q-text">${i + 1}. ${escapeHtml(q.text)}</span>
         <div class="mt-1 flex gap-2 text-xs flex-wrap">
-          <span class="bg-indigo-900/50 text-indigo-300 px-2 py-0.5 rounded border border-indigo-700/50">${q.points} pts</span>
-          <span class="bg-slate-800 text-slate-400 px-2 py-0.5 rounded border border-slate-700">${q.time_limit}s</span>
-          <span class="bg-purple-900/50 text-purple-300 px-2 py-0.5 rounded border border-purple-700/50">${typeLabel(q.type)}</span>
-          ${q.image_url ? '<span class="bg-teal-900/50 text-teal-300 px-2 py-0.5 rounded border border-teal-700/50">🖼 image</span>' : ''}
-          ${(q.option_images || []).some(Boolean) ? '<span class="bg-teal-900/50 text-teal-300 px-2 py-0.5 rounded border border-teal-700/50">🖼 option images</span>' : ''}
+          <span class="badge px-2 py-0.5 rounded">${q.points} pts</span>
+          <span class="badge px-2 py-0.5 rounded">${q.time_limit}s</span>
+          <span class="badge px-2 py-0.5 rounded">${typeLabel(q.type)}</span>
+          ${q.image_url ? '<span class="badge px-2 py-0.5 rounded">image</span>' : ''}
+          ${(q.option_images || []).some(Boolean) ? '<span class="badge px-2 py-0.5 rounded">option images</span>' : ''}
         </div>
       </div>
       <div class="flex items-center gap-1 shrink-0">
-        <button onclick="moveQuestion(${q.id}, -1)" class="px-2 py-2 rounded bg-white/10 hover:bg-white/20">↑</button>
-        <button onclick="moveQuestion(${q.id}, 1)" class="px-2 py-2 rounded bg-white/10 hover:bg-white/20">↓</button>
-        <button onclick="editQuestion(${q.id})" class="px-2 py-2 rounded bg-white/10 hover:bg-white/20">✏️</button>
-        <button onclick="deleteQuestion(${q.id})" class="px-2 py-2 rounded bg-red-500/20 hover:bg-red-500/40 text-red-300">🗑</button>
-        <button onclick="startQuestion(${q.id})" ${questionLive ? 'disabled' : ''} class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg font-medium shadow-lg hover:shadow-emerald-500/20">▶ Start</button>
+        <button onclick="moveQuestion(${q.id}, -1)" class="btn btn-outline px-2 py-2 rounded" title="Move up">↑</button>
+        <button onclick="moveQuestion(${q.id}, 1)" class="btn btn-outline px-2 py-2 rounded" title="Move down">↓</button>
+        <button onclick="editQuestion(${q.id})" class="btn btn-outline px-3 py-2 rounded text-sm">Edit</button>
+        <button onclick="deleteQuestion(${q.id})" class="btn btn-danger px-3 py-2 rounded text-sm">Delete</button>
+        <button onclick="startQuestion(${q.id})" ${questionLive ? 'disabled' : ''} class="btn btn-primary px-4 py-2 rounded text-sm">Start</button>
       </div>
     </div>`).join('');
+  renderMath(document.getElementById('questionList'));
 }
 
 // ---------------- Import / Export / Templates ----------------
@@ -614,7 +645,7 @@ socket.on('templates_list', (data) => {
     return;
   }
   box.innerHTML = data.templates.map(t => `
-    <button onclick="loadTemplate(${t.id})" class="w-full text-left bg-black/10 hover:bg-black/20 rounded-lg px-4 py-3">
+    <button onclick="loadTemplate(${t.id})" class="w-full text-left rounded-lg px-4 py-3 border btn-outline" style="border-color: var(--card-border)">
       <div class="font-medium">${escapeHtml(t.name)}</div>
       <div class="text-muted text-xs">${new Date(t.created_at).toLocaleString()}</div>
     </button>`).join('');
@@ -638,7 +669,9 @@ function startQuestion(id) {
   document.getElementById('resultCard').style.display = 'none';
   document.getElementById('podiumCard').style.display = 'none';
   document.getElementById('liveCard').style.display = 'block';
-  document.getElementById('liveQuestionText').innerText = questions[idx].text;
+  const liveQuestionEl = document.getElementById('liveQuestionText');
+  liveQuestionEl.innerText = questions[idx].text;
+  renderMath(liveQuestionEl);
   document.getElementById('answerCount').innerText = '0';
   document.getElementById('totalStudents').innerText = document.getElementById('studentCount').innerText;
   document.getElementById('progressIndicator').innerText = `Question ${idx + 1} of ${questions.length}`;
@@ -680,38 +713,40 @@ socket.on('question_ended', (data) => {
         ? escapeHtml(opt)
         : (img ? `<img src="${img}" class="inline-block w-6 h-6 object-cover rounded align-middle mr-1">Picture option` : `Option ${i + 1}`);
       return `
-        <div class="${isCorrect ? 'correct-bar' : ''} bg-black/10 rounded-lg p-3">
+        <div class="${isCorrect ? 'correct-bar' : ''} rounded-lg p-3 border" style="border-color: var(--card-border)">
           <div class="flex justify-between text-sm mb-1">
-            <span class="font-medium ${isCorrect ? 'text-emerald-400' : ''}">${isCorrect ? '✓ ' : ''}${label}</span>
+            <span class="font-medium" style="${isCorrect ? 'color: var(--success)' : ''}">${isCorrect ? '✓ ' : ''}${label}</span>
             <span class="text-muted">${breakdown.counts[i]} votes (${breakdown.percentages[i]}%)</span>
           </div>
-          <div class="w-full bg-black/20 rounded-full h-3 overflow-hidden">
-            <div class="${isCorrect ? 'bg-emerald-500' : 'bg-indigo-500'} h-3 rounded-full transition-all duration-1000" style="width: ${breakdown.percentages[i]}%"></div>
+          <div class="w-full rounded-full h-2 overflow-hidden" style="background: var(--row-alt)">
+            <div class="h-2 rounded-full transition-all duration-700" style="width: ${breakdown.percentages[i]}%; background: ${isCorrect ? 'var(--success)' : 'var(--accent)'}"></div>
           </div>
         </div>`;
     }).join('');
   } else if (breakdown.kind === 'text') {
     const acceptedList = (data.correct_text || []).join(', ');
     html = `
-      <div class="bg-black/10 rounded-lg p-4 mb-4">
+      <div class="rounded-lg p-4 mb-4 border" style="border-color: var(--card-border)">
         <p class="text-sm text-muted mb-1">Accepted answers</p>
-        <p class="font-medium text-emerald-400">${escapeHtml(acceptedList)}</p>
+        <p class="font-medium" style="color: var(--success)">${escapeHtml(acceptedList)}</p>
       </div>
       <div class="flex gap-4 mb-4">
-        <div class="flex-1 bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-4 text-center">
-          <p class="text-3xl font-bold text-emerald-400">${breakdown.correct_count}</p>
+        <div class="flex-1 rounded-lg p-4 text-center border" style="border-color: var(--card-border)">
+          <p class="text-3xl font-bold" style="color: var(--success)">${breakdown.correct_count}</p>
           <p class="text-sm text-muted">Correct</p>
         </div>
-        <div class="flex-1 bg-red-500/10 border border-red-500/30 rounded-lg p-4 text-center">
-          <p class="text-3xl font-bold text-red-400">${breakdown.total - breakdown.correct_count}</p>
+        <div class="flex-1 rounded-lg p-4 text-center border" style="border-color: var(--card-border)">
+          <p class="text-3xl font-bold" style="color: var(--danger)">${breakdown.total - breakdown.correct_count}</p>
           <p class="text-sm text-muted">Incorrect</p>
         </div>
       </div>
       ${breakdown.top_answers.length ? `<p class="text-sm text-muted mb-2">Most common answers submitted</p>
-      <div class="space-y-1">${breakdown.top_answers.map(a => `<div class="flex justify-between bg-black/10 rounded px-3 py-2 text-sm"><span>${escapeHtml(a.text)}</span><span class="text-muted">${a.count}</span></div>`).join('')}</div>` : ''}
+      <div class="space-y-1">${breakdown.top_answers.map(a => `<div class="flex justify-between rounded px-3 py-2 text-sm border" style="border-color: var(--card-border)"><span>${escapeHtml(a.text)}</span><span class="text-muted">${a.count}</span></div>`).join('')}</div>` : ''}
     `;
   }
-  document.getElementById('resultBars').innerHTML = html;
+  const resultBarsEl = document.getElementById('resultBars');
+  resultBarsEl.innerHTML = html;
+  renderMath(resultBarsEl);
   renderLeaderboard(data.leaderboard);
 });
 
@@ -721,12 +756,12 @@ function renderLeaderboard(lb) {
     return;
   }
   document.getElementById('leaderboard').innerHTML = lb.map((s, i) => `
-    <li class="flex justify-between items-center py-2 ${i !== lb.length - 1 ? 'border-b border-white/10' : ''}">
+    <li class="flex justify-between items-center py-2 ${i !== lb.length - 1 ? 'border-b' : ''}" style="border-color: var(--card-border)">
       <span class="font-medium flex items-center gap-2">
-        ${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '<span class="w-5 text-center text-muted text-sm">' + (i + 1) + '.</span>'}
+        <span class="w-5 text-center text-muted text-sm">${i + 1}.</span>
         <span>${escapeHtml(s.name)}</span>
       </span>
-      <span class="font-bold text-indigo-400">${s.score} <span class="text-xs font-normal text-muted">pts</span></span>
+      <span class="font-semibold" style="color: var(--accent)">${s.score} <span class="text-xs font-normal text-muted">pts</span></span>
     </li>`).join('');
 }
 
@@ -739,7 +774,7 @@ socket.on('quiz_ended', (data) => {
   renderPodium(data.leaderboard);
   soundFanfare();
   celebrate();
-  showToast('Quiz finished! 🎉', 'success');
+  showToast('Quiz finished!', 'success');
 });
 
 function renderPodium(lb) {
@@ -748,15 +783,15 @@ function renderPodium(lb) {
   const top3 = lb.slice(0, 3);
   const heights = [140, 180, 110];
   const order = [1, 0, 2]; // display 2nd, 1st, 3rd
-  const medals = ['🥈', '🥇', '🥉'];
+  const ranks = ['#2', '#1', '#3'];
   podium.innerHTML = order.map((pos, i) => {
     const s = top3[pos];
     if (!s) return '<div class="flex-1"></div>';
     return `
       <div class="flex flex-col items-center flex-1">
-        <div class="text-3xl mb-2">${medals[i]}</div>
-        <div class="font-bold mb-2 truncate max-w-full">${escapeHtml(s.name)}</div>
-        <div class="podium-bar w-full bg-gradient-to-t from-indigo-600 to-purple-500 rounded-t-lg flex items-end justify-center text-white font-bold pb-2" style="height:0px" data-h="${heights[i]}">
+        <div class="text-sm font-semibold text-muted mb-2">${ranks[i]}</div>
+        <div class="font-semibold mb-2 truncate max-w-full">${escapeHtml(s.name)}</div>
+        <div class="podium-bar w-full rounded-t-lg flex items-end justify-center font-semibold pb-2" style="height:0px; color: var(--accent-contrast)" data-h="${heights[i]}">
           ${s.score}
         </div>
       </div>`;
